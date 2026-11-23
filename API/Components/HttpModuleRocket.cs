@@ -76,9 +76,28 @@ namespace DNNrocketAPI.Components
                         apiEntry.ApiKey.Contains("LOGINREDIRECT") &&
                         !string.IsNullOrEmpty(apiEntry.ApiUrl))
                     {
+                        var redirectUrl = apiEntry.ApiUrl;
+
+                        // Determine the requested culture directly from the request,
+                        // since Thread.CurrentThread.CurrentCulture is not yet set this early in the pipeline.
+                        string cultureCode = null;
+                        if (context.Request.QueryString["language"] != null)
+                        {
+                            cultureCode = context.Request.QueryString["language"];
+                        }
+                        else if (context.Request.Cookies["language"] != null)
+                        {
+                            cultureCode = context.Request.Cookies["language"].Value;
+                        }
+
+                        if (!string.IsNullOrEmpty(cultureCode))
+                        {
+                            redirectUrl += (redirectUrl.IndexOf("?", StringComparison.Ordinal) >= 0 ? "&" : "?") + "language=" + cultureCode.ToLower();
+                        }
+
                         context.Response.Clear();
                         context.Response.StatusCode = 302;
-                        context.Response.RedirectLocation = apiEntry.ApiUrl;
+                        context.Response.RedirectLocation = redirectUrl;
                         context.Response.End();
                         return;
                     }
@@ -89,7 +108,6 @@ namespace DNNrocketAPI.Components
                 LogUtils.LogException(ex);
             }
         }
-
         private void OnPreRequestHandlerExecute(object source, EventArgs e)
         {
             try
