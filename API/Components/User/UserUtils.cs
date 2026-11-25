@@ -36,6 +36,7 @@ using System.Net.PeerToPeer;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Web;
 using System.Web.Security;
 using System.Web.UI.WebControls;
@@ -560,7 +561,9 @@ namespace DNNrocketAPI.Components
         public static string RegisterUser(string displayname, string username, string useremail, string password, string confirmpassword, string currentCulture, bool approved)
         {
 
-            CultureInfo.DefaultThreadCurrentCulture = new CultureInfo(currentCulture);
+            var culture = new CultureInfo(currentCulture);
+            Thread.CurrentThread.CurrentCulture = culture;
+            Thread.CurrentThread.CurrentUICulture = culture;
             var portalSettings = PortalUtils.GetPortalSettings(PortalUtils.GetPortalId());
 
             UserInfo objUser;
