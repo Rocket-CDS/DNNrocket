@@ -62,9 +62,10 @@ namespace DNNrocketAPI.Components
             }
             return "";
         }
-        public string SendMsg(string sQuestion)
+        public string SendMsg(string sQuestion, string model = "gpt-3.5-turbo", double? temperature = null, int? maxTokens = null, string apiKeyOverride = "")
         {
-            if (_openai_key == "") return "ChatGpt API Key missing";
+            var openaiKey = !string.IsNullOrEmpty(apiKeyOverride) ? apiKeyOverride : _openai_key;
+            if (openaiKey == "") return "ChatGpt API Key missing";
 
             System.Net.ServicePointManager.SecurityProtocol =
                 System.Net.SecurityProtocolType.Ssl3 |
@@ -77,16 +78,59 @@ namespace DNNrocketAPI.Components
             var request = WebRequest.Create(sUrl);
             request.Method = "POST";
             request.ContentType = "application/json";
-            request.Headers.Add("Authorization", "Bearer " + _openai_key);
+            request.Headers.Add("Authorization", "Bearer " + openaiKey);
 
-            var payload = new
+            if (string.IsNullOrEmpty(model)) model = "gpt-3.5-turbo";
+
+            object payload;
+            if (temperature.HasValue && maxTokens.HasValue)
             {
-                model = "gpt-3.5-turbo",
-                messages = new[]
+                payload = new
                 {
-                    new { role = "user", content = sQuestion }
-                }
-            };
+                    model = model,
+                    temperature = temperature.Value,
+                    max_tokens = maxTokens.Value,
+                    messages = new[]
+                    {
+                        new { role = "user", content = sQuestion }
+                    }
+                };
+            }
+            else if (temperature.HasValue)
+            {
+                payload = new
+                {
+                    model = model,
+                    temperature = temperature.Value,
+                    messages = new[]
+                    {
+                        new { role = "user", content = sQuestion }
+                    }
+                };
+            }
+            else if (maxTokens.HasValue)
+            {
+                payload = new
+                {
+                    model = model,
+                    max_tokens = maxTokens.Value,
+                    messages = new[]
+                    {
+                        new { role = "user", content = sQuestion }
+                    }
+                };
+            }
+            else
+            {
+                payload = new
+                {
+                    model = model,
+                    messages = new[]
+                    {
+                        new { role = "user", content = sQuestion }
+                    }
+                };
+            }
             string data = JsonConvert.SerializeObject(payload);
 
             using (var streamWriter = new StreamWriter(request.GetRequestStream()))
