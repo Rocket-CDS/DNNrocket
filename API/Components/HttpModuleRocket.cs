@@ -17,6 +17,9 @@ namespace DNNrocketAPI.Components
     /// </summary>
     public class HttpModuleRocket : IHttpModule
     {
+        private const string WebAppOriginAssociationPath = "/.well-known/web-app-origin-association";
+        private const string DefaultWebAppId = "https://admin.gomapp.cloud/";
+
         public void Init(HttpApplication application)
         {
             application.BeginRequest += OnBeginRequest; // Earlier!
@@ -26,6 +29,10 @@ namespace DNNrocketAPI.Components
         private void OnBeginRequest(object source, EventArgs e)
         {
             HttpContext context = HttpContext.Current;
+
+            if (TryServeWebAppOriginAssociation(context))
+                return;
+
             var portalSettings = PortalUtils.GetCurrentPortalSettings();
             if (portalSettings != null)
             {
@@ -45,6 +52,63 @@ namespace DNNrocketAPI.Components
             }
 
             CheckLoginRedirect(context);
+        }
+
+        /// <summary>
+        /// Answers /.well-known/web-app-origin-association directly, so a PWA installed from another origin
+        /// can treat this site as in scope (manifest scope_extensions). DNN's URL rewriter would otherwise
+        /// return a 404 for this extension-less URL. The app id is the origin of the External API entry with
+        /// "LOGINREDIRECT" in its ApiKey (the login hub), falling back to the GoMapp admin site.
+        /// </summary>
+        private bool TryServeWebAppOriginAssociation(HttpContext context)
+        {
+            try
+            {
+                var rawUrl = context.Request.RawUrl ?? string.Empty;
+                var queryIndex = rawUrl.IndexOf('?');
+                var path = queryIndex >= 0 ? rawUrl.Substring(0, queryIndex) : rawUrl;
+
+                if (!string.Equals(path.TrimEnd('/'), WebAppOriginAssociationPath, StringComparison.OrdinalIgnoreCase))
+                    return false;
+
+                var appId = DefaultWebAppId;
+                try
+                {
+                    var globalData = new SystemGlobalData();
+                    foreach (var apiEntry in globalData.GetExternalAPIs())
+                    {
+                        if (!string.IsNullOrEmpty(apiEntry.ApiKey) &&
+                            apiEntry.ApiKey.Contains("LOGINREDIRECT") &&
+                            !string.IsNullOrEmpty(apiEntry.ApiUrl) &&
+                            Uri.TryCreate(apiEntry.ApiUrl, UriKind.Absolute, out Uri hubUri))
+                        {
+                            // The manifest id is the origin only, so drop any path or query on the login URL.
+                            appId = hubUri.GetLeftPart(UriPartial.Authority) + "/";
+                            break;
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    LogUtils.LogException(ex);
+                }
+
+                var json = "{\"" + appId.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\":{\"scope\":\"/\"}}";
+
+                context.Response.Clear();
+                context.Response.StatusCode = 200;
+                context.Response.ContentType = "application/json";
+                context.Response.Cache.SetCacheability(HttpCacheability.Public);
+                context.Response.Cache.SetMaxAge(TimeSpan.FromHours(1));
+                context.Response.Write(json);
+                context.ApplicationInstance.CompleteRequest();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                LogUtils.LogException(ex);
+                return false;
+            }
         }
 
         /// <summary>
