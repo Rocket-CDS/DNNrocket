@@ -1,6 +1,6 @@
 ﻿<dotnetnuke type="Package" version="5.0">
 	<packages>
-		<package name="RocketSystem" type="Library" version="1.9.0">
+		<package name="RocketSystem" type="Library" version="1.9.1">
 			<friendlyName>RocketSystem</friendlyName>
 			<DefinitionName>RocketSystem</DefinitionName>
 			<description>Rocket System</description>
@@ -63,6 +63,10 @@
 			  <script type="Install">
 				  <name>01.08.05.SqlDataProvider</name>
 				  <version>01.08.05</version>
+			  </script>
+			  <script type="Install">
+				  <name>01.09.01.SqlDataProvider</name>
+				  <version>01.09.01</version>
 			  </script>
 			  <script type="UnInstall">
               <name>Uninstall.SqlDataProvider</name>

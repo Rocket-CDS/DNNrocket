@@ -1,0 +1,82 @@
+﻿/************************************************************/
+/*****              SqlDataProvider                     *****/
+/************************************************************/
+
+
+-------------------------------------------------------------------------------
+--------------                       SPROCS                        ------------
+-------------------------------------------------------------------------------
+
+/****** Object:  StoredProcedure {databaseOwner}[{objectQualifier}DNNrocket_Delete]    Script Date: fix recursive cascade delete ******/
+-- Fix: the previous version of this procedure cascaded child deletes using a
+-- recursive EXEC of itself for every child row. On deep (or cyclical) ParentItemId /
+-- XrefItemId chains this exceeds SQL Server's stored procedure / trigger nesting
+-- level limit (32), causing:
+--   "Maximum stored procedure, function, trigger, or view nesting level exceeded (limit 32)."
+-- This version collects every descendant ItemId iteratively (breadth-first, inside
+-- a single dynamic SQL batch) and then issues one DELETE, removing the recursive
+-- EXEC calls entirely. It is also safe against circular ParentItemId/XrefItemId
+-- references since already-visited ids are never re-queued.
+if exists (select * from dbo.sysobjects where id = object_id(N'{databaseOwner}[{objectQualifier}DNNrocket_Delete]') and OBJECTPROPERTY(id, N'IsProcedure') = 1)
+drop procedure {databaseOwner}[{objectQualifier}DNNrocket_Delete]
+GO
+
+SET ANSI_NULLS ON
+GO
+
+SET QUOTED_IDENTIFIER ON
+GO
+
+CREATE   PROCEDURE {databaseOwner}[{objectQualifier}DNNrocket_Delete]
+@ItemID int,
+@TableName nvarchar(100)
+AS
+begin
+
+	if (@ItemId > 0)
+	begin
+
+	 Declare @sql AS NVarchar(max)
+	 Declare @ParamDefinition AS NVarchar(max)
+	 Declare @FullTableName AS NVarchar(300)
+
+	 set @FullTableName = '{databaseOwner}' + @TableName
+
+set @sql = N'
+DECLARE @ids TABLE (ItemId int PRIMARY KEY);
+DECLARE @frontier TABLE (ItemId int PRIMARY KEY);
+DECLARE @next TABLE (ItemId int PRIMARY KEY);
+
+INSERT INTO @ids (ItemId) VALUES (@ItemId);
+INSERT INTO @frontier (ItemId) VALUES (@ItemId);
+
+WHILE EXISTS (SELECT 1 FROM @frontier)
+BEGIN
+	DELETE FROM @next;
+
+	INSERT INTO @next (ItemId)
+	SELECT DISTINCT t.ItemId
+	FROM ' + @FullTableName + ' t
+	INNER JOIN @frontier f ON t.ParentItemId = f.ItemId OR t.XrefItemId = f.ItemId
+	WHERE NOT EXISTS (SELECT 1 FROM @ids i WHERE i.ItemId = t.ItemId);
+
+	DELETE FROM @frontier;
+
+	IF NOT EXISTS (SELECT 1 FROM @next)
+		BREAK;
+
+	INSERT INTO @ids (ItemId) SELECT ItemId FROM @next;
+	INSERT INTO @frontier (ItemId) SELECT ItemId FROM @next;
+END
+
+DELETE t
+FROM ' + @FullTableName + ' t
+INNER JOIN @ids i ON t.ItemId = i.ItemId;
+'
+
+		Set @ParamDefinition = N'@ItemId int'
+		exec sp_executesql @sql, @ParamDefinition, @ItemId = @ItemId
+	end
+
+end
+GO
