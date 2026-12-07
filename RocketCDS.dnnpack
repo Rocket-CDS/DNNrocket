@@ -54,7 +54,8 @@
     <value>\API\Installation\01.00.00.SqlDataProvider</value>
 	  <value>\API\Installation\01.00.21.SqlDataProvider</value>
 	  <value>\API\Installation\01.01.01.SqlDataProvider</value>
-	  <value>\API\Installation\01.08.05.SqlDataProvider</value>	  
+	  <value>\API\Installation\01.08.05.SqlDataProvider</value>
+	  <value>\API\Installation\01.09.01.SqlDataProvider</value>
 	  <value>\API\Installation\Uninstall.SqlDataProvider</value>
 
     <value>\API\images\action_bottom.svg</value>
