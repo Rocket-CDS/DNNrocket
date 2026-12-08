@@ -926,8 +926,8 @@ namespace DNNrocketAPI.Components
 
                 page.CanonicalLinkUrl = ""; // remove so we dont; display anything from invalid module values.
 
-                if (metatitle != "") page.Title = metatitle;
-                if (metadescription != "") page.Description = metadescription;
+                if (metatitle != "") page.Title = metatitle.SuccinctOnSpace(60);
+                if (metadescription != "") page.Description = metadescription.SuccinctOnSpace(160);
                 if (metatagwords != "") page.KeyWords = metatagwords;
                 if (!String.IsNullOrEmpty(canonicalurl) && !disablecanonical) page.CanonicalLinkUrl = canonicalurl;
 

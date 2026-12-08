@@ -2274,6 +2274,26 @@ namespace DNNrocketAPI.Components
             return result;
         }
         /// <summary>
+        /// Truncates a string to a maximum size for SEO purposes (e.g. title = 60, description = 160),
+        /// cutting only on full words so the text never ends mid-word.
+        /// </summary>
+        public static string SuccinctOnSpace(this string value, int size)
+        {
+            if (string.IsNullOrWhiteSpace(value)) return "";
+            value = value.Trim();
+            if (value.Length <= size) return value;
+
+            var rtn = value.Substring(0, size);
+            // Back off to the last whole word (don't cut mid-word).
+            var lastSpace = rtn.LastIndexOf(' ');
+            if (lastSpace > 0)
+            {
+                rtn = rtn.Substring(0, lastSpace);
+            }
+            return rtn.TrimEnd(' ', ',', ';', ':', '.', '-');
+        }
+
+        /// <summary>
         /// Truncates a string to a maximum number of characters, ensuring it doesn't cut off in the middle of a word.
         /// </summary>
         public static string TruncateWords(this string text, int maxCharacters, string trailingText)
