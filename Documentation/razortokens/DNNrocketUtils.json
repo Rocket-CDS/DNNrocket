@@ -3099,6 +3099,29 @@
   },
   {
     "type": "csharp-method",
+    "name": "SuccinctOnSpace",
+    "source_file": "D:\\NEVOWEB\\Project\\DesktopModules\\DNNrocket\\API\\Components\\DNNrocketUtils.cs",
+    "description": "Truncates a string to a maximum size for SEO purposes (e.g. title = 60, description = 160), cutting only on full words so the text never ends mid-word.",
+    "signature": "public static string SuccinctOnSpace(this string value, int size)",
+    "classname": "DNNrocketUtils",
+    "isstatic": "true",
+    "namespace": "DNNrocketAPI.Components",
+    "parameters": [
+      {
+        "name": "value",
+        "type": "this string",
+        "description": ""
+      },
+      {
+        "name": "size",
+        "type": "int",
+        "description": ""
+      }
+    ],
+    "returns": "string"
+  },
+  {
+    "type": "csharp-method",
     "name": "SynchronizeModule",
     "source_file": "D:\\NEVOWEB\\Project\\DesktopModules\\DNNrocket\\API\\Components\\DNNrocketUtils.cs",
     "description": "Synchronizes the module content between cache and database. \u002B Update ModifiedContentDate",

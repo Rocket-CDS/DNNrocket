@@ -1264,6 +1264,16 @@
 	</div>
 </details>
 <details class="clean-accordion">
+	<summary>SuccinctOnSpace</summary>
+	<div class="token-details">
+		<p><strong>Description:</strong> Truncates a string to a maximum size for SEO purposes (e.g. title = 60, description = 160), cutting only on full words so the text never ends mid-word.</p>
+		<strong>Signature</strong>
+		<pre><code>public static string SuccinctOnSpace(this string value, int size)</code></pre>
+		<strong>Example</strong>
+		<pre><code>SuccinctOnSpace(value, size)</code></pre>
+	</div>
+</details>
+<details class="clean-accordion">
 	<summary>SynchronizeModule</summary>
 	<div class="token-details">
 		<p><strong>Description:</strong> Synchronizes the module content between cache and database. + Update ModifiedContentDate</p>
