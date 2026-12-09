@@ -231,7 +231,9 @@ namespace DNNrocketAPI.Components
                                         var paramInfo = new SimplisityInfo();
                                         paramInfo.SetXmlProperty("genxml/hidden/moduleid", moduleInfo.ModuleID.ToString());
                                         paramInfo.SetXmlProperty("genxml/hidden/tabid", moduleInfo.TabID.ToString());
-                                        systemData.Record.PortalId = portalId;
+                                        paramInfo.SetXmlProperty("genxml/hidden/portalid", portalId.ToString());
+                                        paramInfo.SetXmlProperty("genxml/hidden/schedulerportalid", portalId.ToString());
+                                        systemData.Record.PortalId = portalId;  // used to run on scheduler.
 
                                         // We should return ALL languages into the dictionary
                                         var returnDictionary2 = DNNrocketUtils.GetProviderReturn(rocketInterface.DefaultCommand, systemData.SystemInfo, rocketInterface, new SimplisityInfo(), paramInfo, "", "");

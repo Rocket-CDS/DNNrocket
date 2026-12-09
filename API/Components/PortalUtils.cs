@@ -745,8 +745,21 @@ namespace DNNrocketAPI.Components
         {
             try
             {
-                if (portalId < 0) portalId = PortalSettings.Current.PortalId;
+                if (portalId < 0)
+                {
+                    if (PortalSettings.Current == null)
+                    {
+                        LogUtils.LogError("ERROR: On HomeDirectoryMapPath(int portalId), portalId is invalid and PortalSettings.Current is null (likely called from the scheduler without a valid portalid).");
+                        return string.Empty;
+                    }
+                    portalId = PortalSettings.Current.PortalId;
+                }
                 var portalInfo = PortalController.Instance.GetPortal(portalId);
+                if (portalInfo == null)
+                {
+                    LogUtils.LogError("ERROR: On HomeDirectoryMapPath(int portalId), could not find a portal for portalId [" + portalId + "].");
+                    return string.Empty;
+                }
                 return portalInfo.HomeDirectoryMapPath;
             }
             catch (Exception ex)
