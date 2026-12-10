@@ -173,6 +173,25 @@ namespace DNNrocketAPI.Components
                 LogUtils.LogException(ex);
             }
         }
+        /// <summary>
+        /// Sets the display name for any user identified by portalId/userId (not just the current user).
+        /// </summary>
+        public static void SetDisplayName(int portalId, int userId, string displayName)
+        {
+            try
+            {
+                var userInfo = UserController.Instance.GetUserById(portalId, userId);
+                if (userInfo != null)
+                {
+                    userInfo.UpdateDisplayName(displayName);
+                    UserController.UpdateUser(portalId, userInfo);
+                }
+            }
+            catch (Exception ex)
+            {
+                LogUtils.LogException(ex);
+            }
+        }
 
         public static string GetCurrentUserName()
         {
@@ -1060,7 +1079,8 @@ namespace DNNrocketAPI.Components
         public static List<SimplisityRecord> GetUsers(int portalId, string searchtext, int returnLimit = 100)
         {
             var objCtrl = new DNNrocketController();
-            var sqlcmd = "select top " + returnLimit + " userid from {databaseOwner}[{objectQualifier}users] where (username like '%" + searchtext + "%' or FirstName like '%" + searchtext + "%' or LastName like '%" + searchtext + "%' or DisplayName like '%" + searchtext + "%' or Email like '%" + searchtext + "%') and IsDeleted = 0 and IsSuperUser = 0 for xml raw ";
+            var safeSearchtext = searchtext.Replace("'", "''");
+            var sqlcmd = "select top " + returnLimit + " userid from {databaseOwner}[{objectQualifier}users] where (username like '%" + safeSearchtext + "%' or FirstName like '%" + safeSearchtext + "%' or LastName like '%" + safeSearchtext + "%' or DisplayName like '%" + safeSearchtext + "%' or Email like '%" + safeSearchtext + "%') and IsDeleted = 0 and IsSuperUser = 0 for xml raw ";
             var xmlList = objCtrl.ExecSqlXmlList(sqlcmd);
             var rtnList = new List<SimplisityRecord>();
             foreach (SimplisityRecord uRec in xmlList)
@@ -1077,7 +1097,8 @@ namespace DNNrocketAPI.Components
         public static List<UserData> GetUsersUserData(int portalId, string searchtext, int returnLimit = 100)
         {
             var objCtrl = new DNNrocketController();
-            var sqlcmd = "select top " + returnLimit + " userid from {databaseOwner}[{objectQualifier}users] where (username like '%" + searchtext + "%' or FirstName like '%" + searchtext + "%' or LastName like '%" + searchtext + "%' or DisplayName like '%" + searchtext + "%' or Email like '%" + searchtext + "%') and IsDeleted = 0 and IsSuperUser = 0 for xml raw ";
+            var safeSearchtext = searchtext.Replace("'", "''");
+            var sqlcmd = "select top " + returnLimit + " userid from {databaseOwner}[{objectQualifier}users] where (username like '%" + safeSearchtext + "%' or FirstName like '%" + safeSearchtext + "%' or LastName like '%" + safeSearchtext + "%' or DisplayName like '%" + safeSearchtext + "%' or Email like '%" + safeSearchtext + "%') and IsDeleted = 0 and IsSuperUser = 0 for xml raw ";
             var xmlList = objCtrl.ExecSqlXmlList(sqlcmd);
             var rtnList = new List<UserData>();
             foreach (SimplisityInfo uInfo in xmlList)

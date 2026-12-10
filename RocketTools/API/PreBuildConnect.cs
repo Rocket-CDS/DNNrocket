@@ -523,11 +523,12 @@ namespace RocketTools.API
                             var plz = rocketSettings.GetRecordList("portallocalization");
                             foreach (var pz in plz)
                             {
-                                var sqlCmd = "update [dbo].[PortalLocalization] set PortalName = '" + pz.GetXmlProperty("row/@PortalName") + "' where portalid = " + portalId + " and CultureCode = '" + pz.GetXmlProperty("row/@CultureCode") + "' ";
+                                var safeCultureCode = pz.GetXmlProperty("row/@CultureCode").Replace("'", "''");
+                                var sqlCmd = "update [dbo].[PortalLocalization] set PortalName = '" + pz.GetXmlProperty("row/@PortalName").Replace("'", "''") + "' where portalid = " + portalId + " and CultureCode = '" + safeCultureCode + "' ";
                                 objCtrl.ExecSql(sqlCmd);
-                                sqlCmd = "update [dbo].[PortalLocalization] set FooterText = '" + pz.GetXmlProperty("row/@FooterText") + "' where portalid = " + portalId + " and CultureCode = '" + pz.GetXmlProperty("row/@CultureCode") + "' ";
+                                sqlCmd = "update [dbo].[PortalLocalization] set FooterText = '" + pz.GetXmlProperty("row/@FooterText").Replace("'", "''") + "' where portalid = " + portalId + " and CultureCode = '" + safeCultureCode + "' ";
                                 objCtrl.ExecSql(sqlCmd);
-                                sqlCmd = "update [dbo].[PortalLocalization] set LogoFile = '" + pz.GetXmlProperty("row/@LogoFile") + "' where portalid = " + portalId + " and CultureCode = '" + pz.GetXmlProperty("row/@CultureCode") + "' ";
+                                sqlCmd = "update [dbo].[PortalLocalization] set LogoFile = '" + pz.GetXmlProperty("row/@LogoFile").Replace("'", "''") + "' where portalid = " + portalId + " and CultureCode = '" + safeCultureCode + "' ";
                                 objCtrl.ExecSql(sqlCmd);
                             }
                         }
@@ -579,10 +580,13 @@ namespace RocketTools.API
                                 var cultureCode = ps.GetXmlProperty("row/@CultureCode");
 
                                 // Delete existing row first, then insert fresh
-                                objCtrl.ExecSql("delete {databaseOwner}[{objectQualifier}PortalSettings] where PortalID = " + portalId + " and SettingName = '" + settingName + "'");
+                                var safeSettingName = settingName.Replace("'", "''");
+                                var safeSettingValue = settingValue.Replace("'", "''");
+                                var safeCultureCode = cultureCode.Replace("'", "''");
+                                objCtrl.ExecSql("delete {databaseOwner}[{objectQualifier}PortalSettings] where PortalID = " + portalId + " and SettingName = '" + safeSettingName + "'");
 
                                 var sqlCmd = "insert into {databaseOwner}[{objectQualifier}PortalSettings] (PortalID, SettingName, SettingValue, CreatedByUserID, CreatedOnDate, LastModifiedByUserID, LastModifiedOnDate, CultureCode) "
-                                    + "values (" + portalId + ", '" + settingName + "', '" + settingValue + "', " + userId + ", GETDATE(), -1, GETDATE(), " + (string.IsNullOrEmpty(cultureCode) ? "NULL" : "'" + cultureCode + "'") + ")";
+                                    + "values (" + portalId + ", '" + safeSettingName + "', '" + safeSettingValue + "', " + userId + ", GETDATE(), -1, GETDATE(), " + (string.IsNullOrEmpty(safeCultureCode) ? "NULL" : "'" + safeCultureCode + "'") + ")";
                                 objCtrl.ExecSql(sqlCmd);
                             }
                         }
@@ -740,7 +744,7 @@ namespace RocketTools.API
             if (tabPath != "")
             {
                 var objCtrl = new DNNrocketController();
-                var sqlCmd = "select TabId FROM {databaseOwner}[{objectQualifier}Tabs] where portalid = " + portalId + " and tabpath = '" + tabPath + "'";
+                var sqlCmd = "select TabId FROM {databaseOwner}[{objectQualifier}Tabs] where portalid = " + portalId + " and tabpath = '" + tabPath.Replace("'", "''") + "'";
                 var sqlRtn = objCtrl.ExecSql(sqlCmd);
                 if (GeneralUtils.IsNumeric(sqlRtn)) return Convert.ToInt32(sqlRtn);
             }

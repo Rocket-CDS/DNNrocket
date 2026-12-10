@@ -262,7 +262,7 @@ namespace DNNrocketAPI
         /// <returns></returns>
         public SimplisityInfo GetByGuidKey(int portalId, int moduleId, string entityTypeCode, string guidKey, string selUserId = "", string tableName = "DNNrocket", string requiredLanguage = "")
         {
-            var strFilter = " and R1.GUIDKey = '" + guidKey + "' ";
+            var strFilter = " and R1.GUIDKey = '" + guidKey.Replace("'", "''") + "' ";
             if (selUserId != "")
             {
                 strFilter += " and R1.UserId = " + selUserId + " ";
@@ -283,7 +283,7 @@ namespace DNNrocketAPI
 
         public SimplisityRecord GetRecordByGuidKey(int portalId, int moduleId, string entityTypeCode, string guidKey, string selUserId = "", string tableName = "DNNrocket")
         {
-            var strFilter = " and R1.GUIDKey = '" + guidKey + "' ";
+            var strFilter = " and R1.GUIDKey = '" + guidKey.Replace("'", "''") + "' ";
             if (selUserId != "")
             {
                 strFilter += " and R1.UserId = " + selUserId + " ";
