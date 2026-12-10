@@ -1336,6 +1336,34 @@
   },
   {
     "type": "csharp-method",
+    "name": "SetDisplayName",
+    "source_file": "D:\\NEVOWEB\\Project\\DesktopModules\\DNNrocket\\API\\Components\\User\\UserUtils.cs",
+    "description": "Sets the display name for any user identified by portalId/userId (not just the current user).",
+    "signature": "public static void SetDisplayName(int portalId, int userId, string displayName)",
+    "classname": "UserUtils",
+    "isstatic": "true",
+    "namespace": "DNNrocketAPI.Components",
+    "parameters": [
+      {
+        "name": "portalId",
+        "type": "int",
+        "description": ""
+      },
+      {
+        "name": "userId",
+        "type": "int",
+        "description": ""
+      },
+      {
+        "name": "displayName",
+        "type": "string",
+        "description": ""
+      }
+    ],
+    "returns": "void"
+  },
+  {
+    "type": "csharp-method",
     "name": "SetRemovalRequest",
     "source_file": "D:\\NEVOWEB\\Project\\DesktopModules\\DNNrocket\\API\\Components\\User\\UserUtils.cs",
     "description": "",

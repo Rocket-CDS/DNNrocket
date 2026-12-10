@@ -487,6 +487,16 @@
 	</div>
 </details>
 <details class="clean-accordion">
+	<summary>SetDisplayName</summary>
+	<div class="token-details">
+		<p><strong>Description:</strong> Sets the display name for any user identified by portalId/userId (not just the current user).</p>
+		<strong>Signature</strong>
+		<pre><code>public static void SetDisplayName(int portalId, int userId, string displayName)</code></pre>
+		<strong>Example</strong>
+		<pre><code>SetDisplayName(portalId, userId, displayName)</code></pre>
+	</div>
+</details>
+<details class="clean-accordion">
 	<summary>SetRemovalRequest</summary>
 	<div class="token-details">
 		<strong>Signature</strong>
