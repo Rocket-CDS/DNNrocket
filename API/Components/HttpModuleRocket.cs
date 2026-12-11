@@ -18,7 +18,7 @@ namespace DNNrocketAPI.Components
     public class HttpModuleRocket : IHttpModule
     {
         private const string WebAppOriginAssociationPath = "/.well-known/web-app-origin-association";
-        private const string DefaultWebAppId = "https://admin.gomapp.cloud/";
+        private const string DefaultWebAppId = "";
 
         public void Init(HttpApplication application)
         {
