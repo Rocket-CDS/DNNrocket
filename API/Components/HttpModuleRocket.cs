@@ -58,7 +58,7 @@ namespace DNNrocketAPI.Components
         /// Answers /.well-known/web-app-origin-association directly, so a PWA installed from another origin
         /// can treat this site as in scope (manifest scope_extensions). DNN's URL rewriter would otherwise
         /// return a 404 for this extension-less URL. The app id is the origin of the External API entry with
-        /// "LOGINREDIRECT" in its ApiKey (the login hub), falling back to the GoMapp admin site.
+        /// "LOGINREDIRECT" in its ApiKey (the login hub), falling back to the redirect site.
         /// </summary>
         private bool TryServeWebAppOriginAssociation(HttpContext context)
         {
