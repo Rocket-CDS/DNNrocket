@@ -3,10 +3,13 @@ using DotNetNuke.Common.Utilities;
 using DotNetNuke.Entities.Modules;
 using DotNetNuke.Entities.Portals;
 using DotNetNuke.UI.Skins;
+using DotNetNuke.UI.Containers;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Web;
 using System.Web.UI;
+using System.Web.UI.WebControls;
 using DotNetNuke.Web.Client.ClientResourceManagement;
 using ClientDependency.Core;
 
@@ -242,11 +245,88 @@ namespace DNNrocketAPI.Components
 
                 // Replace the skin
                 ReplaceSkinControl(page, existingSkin, newSkin);
+
+                // Also force a title-less container for this module. Swapping the
+                // Skin only replaces the page chrome; the Container (which renders
+                // the module title bar) is a separate, independent DNN assignment
+                // that the skin swap above does not touch.
+                int moduleId = GetModuleIdParameter(context);
+                if (moduleId > 0)
+                {
+                    SwapModuleContainer(page, portalSettings, moduleId);
+                }
             }
             catch (Exception ex)
             {
                 LogUtils.LogException(ex);
             }
+        }
+
+        private int GetModuleIdParameter(HttpContext context)
+        {
+            var midStr = DNNrocketUtils.RequestQueryStringParam(context, "mid");
+            if (string.IsNullOrEmpty(midStr)) midStr = DNNrocketUtils.RequestQueryStringParam(context, "moduleid");
+            int.TryParse(midStr, out int moduleId);
+            return moduleId;
+        }
+
+        /// <summary>
+        /// Replaces the Container control wrapping the given module with a
+        /// title-less container. Rather than tearing the already-initialized
+        /// module control out of the old container (which left the control
+        /// tree in a broken state - blank page on some DNN versions), the new
+        /// container is given the module's ModuleInfo via the same public
+        /// SetModuleConfiguration API that DNN itself uses, so it builds its
+        /// own fresh ModuleHost/module control through the normal pipeline.
+        /// </summary>
+        private void SwapModuleContainer(Page page, PortalSettings portalSettings, int moduleId)
+        {
+            try
+            {
+                var containerSrc = PortalController.GetPortalSetting(
+                    "rocketnonecontainer", portalSettings.PortalId, "[G]Containers/RocketEdit/None");
+
+                string formattedContainerSrc = SkinController.FormatSkinSrc(containerSrc + ".ascx", portalSettings);
+
+                Container existingContainer = FindContainerControl(page, moduleId);
+                if (existingContainer == null) return;
+
+                ModuleInfo moduleConfiguration = existingContainer.ModuleConfiguration;
+                if (moduleConfiguration == null) return;
+
+                if (!(page.LoadControl(formattedContainerSrc) is Container newContainer)) return;
+
+                Control parent = existingContainer.Parent;
+                if (parent == null) return;
+                int index = parent.Controls.IndexOf(existingContainer);
+                if (index < 0) return;
+
+                parent.Controls.RemoveAt(index);
+                parent.Controls.AddAt(index, newContainer);
+
+                newContainer.SetModuleConfiguration(moduleConfiguration);
+            }
+            catch (Exception ex)
+            {
+                LogUtils.LogException(ex);
+            }
+        }
+
+        private Container FindContainerControl(Control root, int moduleId)
+        {
+            if (root is Container container &&
+                container.ModuleConfiguration != null &&
+                container.ModuleConfiguration.ModuleID == moduleId)
+            {
+                return container;
+            }
+
+            foreach (Control child in root.Controls)
+            {
+                var found = FindContainerControl(child, moduleId);
+                if (found != null) return found;
+            }
+            return null;
         }
 
         private Skin LoadSkinDirectly(Page page, string skinPath)
@@ -316,7 +396,7 @@ namespace DNNrocketAPI.Components
             try
             {
                 var moduleController = new ModuleController();
-                var moduleInfo = moduleController.GetModule(moduleId, Null.NullInteger, true);
+                ModuleInfo moduleInfo = moduleController.GetModule(moduleId, Null.NullInteger, true);
                 if (moduleInfo == null) return false;
                 if (moduleInfo.DesktopModule == null) return false;
 

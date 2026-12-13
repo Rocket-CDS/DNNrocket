@@ -334,6 +334,18 @@
 			</files>
 		</component>
 
+		  <component type="File">
+			  <files>
+				  <basePath>Portals\_default\Containers\RocketEdit</basePath>
+
+				  <file>
+					  <name>None.ascx</name>
+					  <sourceFileName>RocketEdit\Contaniers\None.ascx</sourceFileName>
+				  </file>
+
+			  </files>
+		  </component>
+
 	  </components>
 	</package>
 

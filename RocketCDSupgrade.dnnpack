@@ -148,6 +148,10 @@
 	  <value dest='RocketEdit'>\RocketPortal\Skins\RocketEdit\RocketAdmin.xml</value>
 	  <value dest='RocketEdit'>\RocketPortal\Skins\RocketEdit\RocketEdit.xml</value>
 
+	  <!-- RocketEdit Container Files -->
+	  <value dest='RocketEdit\Contaniers'>\RocketPortal\Containers\RocketEdit\None.ascx</value>
+
+
   </file>
 	<assembly>
         <value>\bin\Simplisity.dll</value>
