@@ -23,10 +23,13 @@ namespace DNNrocketAPI.Components
         private const string WebAppOriginAssociationPath = "/.well-known/web-app-origin-association";
         private const string DefaultWebAppId = "";
 
+        private const string HstsHeaderName = "Strict-Transport-Security";
+
         public void Init(HttpApplication application)
         {
             application.BeginRequest += OnBeginRequest; // Earlier!
             application.PreRequestHandlerExecute += OnPreRequestHandlerExecute;
+            application.PreSendRequestHeaders += OnPreSendRequestHeaders;
         }
 
         private void OnBeginRequest(object source, EventArgs e)
@@ -58,7 +61,49 @@ namespace DNNrocketAPI.Components
         }
 
         /// <summary>
-        /// Answers /.well-known/web-app-origin-association directly, so a PWA installed from another origin
+        /// Adds the Strict-Transport-Security (HSTS) response header, but only when
+        /// the current request is actually secure (HTTPS). This ties the header
+        /// directly to the real connection state of each request, so it can never
+        /// disagree with the site's own SSL enforcement (e.g. DNN's "SSL Enforced"
+        /// portal alias setting) - if a request isn't secure, the header is simply
+        /// not added for that response.
+        /// </summary>
+        private void OnPreSendRequestHeaders(object sender, EventArgs e)
+        {
+            var application = sender as HttpApplication;
+            var response = application?.Response;
+            var request = application?.Request;
+
+            if (response == null || request == null)
+            {
+                return;
+            }
+
+            var globalData = new SystemGlobalData();
+            if (!globalData.HstsEnabled)
+            {
+                return;
+            }
+
+            // Only add the header on genuinely secure requests.
+            // If SSL Enforced is ever off for a given portal alias, this request
+            // simply won't be secure, and the header is correctly skipped.
+            if (!request.IsSecureConnection)
+            {
+                return;
+            }
+
+            // Avoid adding it twice (e.g. if IIS or another layer already added it).
+            if (response.Headers[HstsHeaderName] != null)
+            {
+                return;
+            }
+
+            response.Headers.Add(HstsHeaderName, "max-age=" + globalData.HstsMaxAge);
+        }
+
+        /// <summary>
+        /// Answers /.well-known/web-app-origin-association directly,
         /// can treat this site as in scope (manifest scope_extensions). DNN's URL rewriter would otherwise
         /// return a 404 for this extension-less URL. The app id is the origin of the External API entry with
         /// "LOGINREDIRECT" in its ApiKey (the login hub), falling back to the redirect site.

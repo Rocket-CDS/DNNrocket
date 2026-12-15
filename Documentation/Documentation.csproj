@@ -19,6 +19,7 @@
     <None Include="appthemes\toc.yml" />
     <None Include="dnnrocket\AppThemes.md" />
     <None Include="dnnrocket\DNNrocket.md" />
+    <None Include="dnnrocket\GlobalSettings.md" />
     <None Include="dnnrocket\index.md" />
     <None Include="dnnrocket\RocketPortal.md" />
     <None Include="dnnrocket\RocketTools.md" />

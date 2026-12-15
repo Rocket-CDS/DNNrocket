@@ -1,4 +1,4 @@
-# DNNrocket Core Components
+﻿# DNNrocket Core Components
 
 DNNrocket provides a comprehensive framework for building powerful DNN applications.
 
@@ -15,5 +15,8 @@ Development and utility tools for building and managing DNNrocket applications.
 
 ### [RocketPortal](RocketPortal.md)
 Portal management functionality for multi-portal environments.
+
+### [Global Settings](GlobalSettings.md)
+Host-wide configuration options, including logging, scheduler, precompilation, and HSTS settings.
 
 

@@ -1,4 +1,4 @@
-@inherits RocketPortal.Components.RocketPortalTokens<Simplisity.SimplisityRazor>
+﻿@inherits RocketPortal.Components.RocketPortalTokens<Simplisity.SimplisityRazor>
 @using RocketPortal.Components;
 @using Simplisity;
 @using DNNrocketAPI.Components;
@@ -102,6 +102,19 @@
             <div class="w3-half w3-padding">
                 <label>Maximum Log Days</label>
                 @TextBox(info, "genxml/textbox/maxlogfiles", " class='w3-input w3-border' autocomplete='off' ","30",false,0,"","number")
+            </div>
+        </div>
+
+        <div class="w3-row">
+            <div class="w3-half w3-padding">
+                @CheckBox(info, "genxml/checkbox/hstsenabled", " Activate HSTS (Strict-Transport-Security)", "class='w3-check'", false)
+                <div class="w3-row w3-tiny">
+                    <i>Adds the Strict-Transport-Security header on secure (HTTPS) requests only.</i>
+                </div>
+            </div>
+            <div class="w3-half w3-padding">
+                <label>HSTS Max-Age (seconds)</label>
+                @TextBox(info, "genxml/textbox/hstsmaxage", " class='w3-input w3-border' autocomplete='off' ","15552000",false,0,"","number")
             </div>
         </div>
 

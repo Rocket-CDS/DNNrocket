@@ -140,5 +140,22 @@ namespace DNNrocketAPI.Components
         /// Used by RocketSkinModelFactory.cs in RocketContentRazor
         /// </summary>
         public bool TurnOffSkinOverride { get { return Info.GetXmlPropertyBool("genxml/checkbox/turnoffskinoverride"); } set { Info.SetXmlProperty("genxml/checkbox/turnoffskinoverride", value.ToString()); } }
+
+        /// <summary>
+        /// Turns on the Strict-Transport-Security (HSTS) response header, added by HttpModuleRocket.
+        /// </summary>
+        public bool HstsEnabled { get { return Info.GetXmlPropertyBool("genxml/checkbox/hstsenabled"); } set { Info.SetXmlProperty("genxml/checkbox/hstsenabled", value.ToString()); } }
+        /// <summary>
+        /// The HSTS max-age value, in seconds. Defaults to 15552000 (180 days) if not set.
+        /// </summary>
+        public int HstsMaxAge
+        {
+            get
+            {
+                var val = Info.GetXmlPropertyInt("genxml/textbox/hstsmaxage");
+                return val > 0 ? val : 15552000;
+            }
+            set { Info.SetXmlProperty("genxml/textbox/hstsmaxage", value.ToString()); }
+        }
     }
 }
