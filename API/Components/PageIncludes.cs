@@ -221,17 +221,89 @@ namespace DNNrocketAPI.Components
                     {
                         case "DotNetNuke.Web.Client.ClientResourceManagement.DnnCssInclude":
                             {
-                                DotNetNuke.Web.Client.ClientResourceManagement.DnnCssInclude oCSSRemove = (DotNetNuke.Web.Client.ClientResourceManagement.DnnCssInclude)oCssControl;
-                                // Check the path
-                                if (CheckStringFound(oCSSRemove.FilePath, sFileName))
-                                    // Add to the list of controls to remove
+                                var filePathProperty = oCssControl.GetType().GetProperty("FilePath");
+                                if (filePathProperty == null)
+                                {
+                                    throw new MissingMemberException(oCssControl.GetType().FullName, "FilePath");
+                                }
+
+                                var filePath = (string)filePathProperty.GetValue(oCssControl, null);
+                                if (CheckStringFound(filePath, sFileName))
+                                {
                                     oIncludes.Controls.RemoveAt(i);
+                                }
                                 break;
                             }
                     }
                 }
             }
+
+            RemoveDnnRegisteredStylesheets(page, sFileName);
         }
+
+        private static void RemoveDnnRegisteredStylesheets(Page page, string pattern)
+        {
+            var controllerType = Type.GetType("DotNetNuke.Abstractions.ClientResources.IClientResourceController, DotNetNuke.Abstractions");
+            if (controllerType == null)
+            {
+                return;
+            }
+
+            var getServiceProvider = typeof(DotNetNuke.Common.Globals).GetMethod("GetCurrentServiceProvider", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static, null, Type.EmptyTypes, null);
+            if (getServiceProvider == null)
+            {
+                throw new MissingMethodException("DNN's current service provider is unavailable.");
+            }
+
+            var serviceProvider = (IServiceProvider)getServiceProvider.Invoke(null, null);
+            if (serviceProvider == null)
+            {
+                throw new InvalidOperationException("DNN's current service provider is unavailable.");
+            }
+
+            var controller = serviceProvider.GetService(controllerType);
+            if (controller == null)
+            {
+                throw new InvalidOperationException("DNN's client resource controller is unavailable.");
+            }
+
+            // DNN 10.2+ exposes no public API to enumerate registered stylesheets.
+            var stylesheetsProperty = controller.GetType().GetProperty("Stylesheets", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            if (stylesheetsProperty == null)
+            {
+                throw new MissingMemberException(controller.GetType().FullName, "Stylesheets");
+            }
+
+            var resourceType = controllerType.Assembly.GetType("DotNetNuke.Abstractions.ClientResources.IResource", true);
+            var filePathProperty = resourceType.GetProperty("FilePath");
+            var resolvedPathProperty = resourceType.GetProperty("ResolvedPath");
+            if (filePathProperty == null || resolvedPathProperty == null)
+            {
+                throw new MissingMemberException(resourceType.FullName, "FilePath or ResolvedPath");
+            }
+
+            page.PreRenderComplete += (sender, args) =>
+            {
+                var stylesheets = stylesheetsProperty.GetValue(controller, null) as System.Collections.IList;
+                if (stylesheets == null)
+                {
+                    throw new InvalidOperationException("DNN's registered stylesheets are unavailable.");
+                }
+
+                for (int i = stylesheets.Count - 1; i >= 0; i--)
+                {
+                    var stylesheet = stylesheets[i];
+                    var filePath = (string)filePathProperty.GetValue(stylesheet, null);
+                    var resolvedPath = (string)resolvedPathProperty.GetValue(stylesheet, null);
+                    if ((!string.IsNullOrEmpty(filePath) && CheckStringFound(filePath, pattern)) ||
+                        (!string.IsNullOrEmpty(resolvedPath) && CheckStringFound(resolvedPath, pattern)))
+                    {
+                        stylesheets.RemoveAt(i);
+                    }
+                }
+            };
+        }
+
         private static bool CheckStringFound(string sIn, string sCheck)
         {
             try
