@@ -18,6 +18,11 @@ namespace DNNrocketAPI.Components
 {
     public static class RenderRazorUtils
     {
+        private const int MaxRazorRenderDepth = 25;
+
+        [ThreadStatic]
+        private static int _razorRenderDepth;
+
         #region "render razor"
 
         private static RazorProcessResult RazorProcessRunCompile(SimplisityRazor model, string razorTempl, Boolean debugMode = false)
@@ -29,6 +34,16 @@ namespace DNNrocketAPI.Components
 
             if (String.IsNullOrEmpty(razorTempl)) return processResult;
             var templateKey = GeneralUtils.GetMd5Hash(razorTempl);
+            if (_razorRenderDepth >= MaxRazorRenderDepth)
+            {
+                processResult.StatusCode = "01";
+                processResult.ErrorMsg = "ERROR: Razor template recursion detected (maximum depth " + MaxRazorRenderDepth + "). templateKey='" + templateKey + "'";
+                processResult.RenderedText = "<div>" + HttpUtility.HtmlEncode(processResult.ErrorMsg) + "</div>";
+                LogUtils.LogSystem(processResult.ErrorMsg);
+                return processResult;
+            }
+
+            _razorRenderDepth++;
             try
             {
                 if (HttpContext.Current == null) // can be null if ran from scheduler.
@@ -94,6 +109,10 @@ namespace DNNrocketAPI.Components
             catch (Exception ex)
             {
                 processResult.RenderedText = "<div>" + ex.Message + " templateKey='" + templateKey + "'</div>";
+            }
+            finally
+            {
+                _razorRenderDepth--;
             }
 
             return processResult;

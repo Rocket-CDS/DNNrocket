@@ -1,4 +1,4 @@
-# DNNrocket v1.8.9.0
+﻿# DNNrocket v1.8.9.0
 
 ## Dependencies
 
@@ -25,8 +25,12 @@ When DNNpackager.exe is used to open "..\DNNpackager.dnnpack" in 'release' confi
 
 **Right click on the DNNpackager.dnnpack file in VS and select Open With..**
 
+## Razor render safety
+
+The shared Razor processor permits at most 25 simultaneously nested renders per thread. Further nesting returns status `01` with `ERROR: Razor template recursion detected` and the template's content-hash key, and writes the error to the system log. Depth is restored in `finally`, including failed renders and scheduler execution. This bounds cyclic `RenderTemplate` includes; fix the include cycle rather than increasing the limit. Sequential partial renders do not consume additional nesting depth.
+
 ## Release Version Control
-DNNrocket is made of multiple projects that can be updated independantly.  
+DNNrocket is made of multiple projects that can be updated independantly.
 Each project version can be different to the release version.  
 The release version is in "DNNpackages.dnnpack" and "DNNrocketAPI.dnn" files and should be updated for all occurences in these files.  
 Finding which assembly versions should be in a release can be found in GitHub, by looking at the version tag.  The tag will be the same as the release version.  
