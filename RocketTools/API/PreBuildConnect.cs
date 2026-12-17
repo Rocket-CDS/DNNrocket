@@ -280,7 +280,7 @@ namespace RocketTools.API
                 if (String.IsNullOrEmpty(upload) || !String.Equals(Path.GetExtension(upload), ".zip", StringComparison.OrdinalIgnoreCase))
                     throw new InvalidOperationException("Select a prebuild ZIP file to import.");
                 var userId = UserUtils.GetCurrentUserId();
-                var importFile = Path.Combine(PortalUtils.TempDirectoryMapPath(_portalId), userId + "_" + Path.GetFileNameWithoutExtension(upload));
+                var importFile = Path.Combine(PortalUtils.TempDirectoryMapPath(_portalId), userId + "_" + Path.GetFileNameWithoutExtension(upload).Replace(".", "%"));
                 if (!File.Exists(importFile)) throw new FileNotFoundException("The uploaded prebuild file was not found. Please upload it again.");
                 PrebuildImportScheduler.EnsureInstalled();
                 var job = PrebuildImportJobs.Enqueue(_portalId, userId, importFile);

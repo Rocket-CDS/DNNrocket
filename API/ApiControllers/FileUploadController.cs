@@ -53,7 +53,7 @@ namespace DNNrocketAPI.ApiControllers
                     if (f.Value.File.Length > 0)
                     {
                         var fileName = f.Value.Filename;
-                        FileUtils.SaveFile(PortalUtils.TempDirectoryMapPath() + "\\" + userid + "_" + Path.GetFileNameWithoutExtension(fileName), f.Value.File);
+                        FileUtils.SaveFile(PortalUtils.TempDirectoryMapPath() + "\\" + userid + "_" + Path.GetFileNameWithoutExtension(fileName).Replace(".", "%"), f.Value.File);
                     }
                 }
                 return Ok();
@@ -107,7 +107,7 @@ namespace DNNrocketAPI.ApiControllers
             FileChunkMetaData chunkMetaData = request.GetChunkMetaData();
 
             // Use original filename (without extension) to match non-chunk naming convention
-            var fileName = Path.GetFileNameWithoutExtension(OriginalFileName);
+            var fileName = Path.GetFileNameWithoutExtension(OriginalFileName).Replace(".","%");
             string filePath = Path.Combine(_uploadPath, userid + "_" + fileName);
 
             //append chunks to construct original file
