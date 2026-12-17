@@ -2052,12 +2052,12 @@ namespace DNNrocketAPI.Components
         }
 
         /// <summary>
-        /// Clears temporary records except prebuild export jobs.
+        /// Clears temporary records except prebuild jobs.
         /// </summary>
         public static void ClearTempDB()
         {
             var objCtrl = new DNNrocketController();
-            objCtrl.ExecSql("DELETE FROM {databaseOwner}[{objectQualifier}DNNrocketTemp] WHERE TypeCode IS NULL OR TypeCode <> 'ROCKETPREBUILDJOB'");
+            objCtrl.ExecSql("DELETE FROM {databaseOwner}[{objectQualifier}DNNrocketTemp] WHERE TypeCode IS NULL OR TypeCode NOT IN ('ROCKETPREBUILDJOB','ROCKETPREBUILDIMPORT')");
         }
 
         #region "DNN cache"

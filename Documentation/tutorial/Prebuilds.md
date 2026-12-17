@@ -44,4 +44,6 @@ Importing a prebuild can sometimes be a two-step process, as it may require conf
 
 5.  This time, you will be prompted to select the prebuild `.zip` file you wish to import (e.g., `prebuild0_PREBUILD_W3.zip`).
 
-6.  Select the file and the import process will begin. This will restore the site, including all pages, modules, content, and global Rocket data, to the exact state captured in the prebuild file.
+6.  Keep the window open until the upload completes. The import then runs on the DNN scheduler; you may close the window and return to **Import Prebuild** to check an active job. The application and scheduler must be running.
+
+The import deletes existing portal content before restoring it. Back up the destination portal first. If an import is interrupted or fails after changes begin, it is blocked rather than automatically restarted: inspect the portal and DNN import job before taking further action. Import job records are retained in `DNNrocketTemp`. Uploaded archives and extracted packages from failed or blocked imports may remain on disk for diagnosis.

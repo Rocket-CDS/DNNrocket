@@ -42,7 +42,23 @@
 		  <action>true</action>
 	  </command>
 	  <command>
+		  <cmd>rockettools_importprebuildnew</cmd>
+		  <action>true</action>
+	  </command>
+	  <command>
 		  <cmd>rockettools_importprebuildexe</cmd>
+		  <action>true</action>
+	  </command>
+	  <command>
+		  <cmd>rockettools_checkimportstatus</cmd>
+		  <action>true</action>
+	  </command>
+	  <command>
+		  <cmd>rockettools_importprebuildcomplete</cmd>
+		  <action>true</action>
+	  </command>
+	  <command>
+		  <cmd>rockettools_acknowledgeimport</cmd>
 		  <action>true</action>
 	  </command>
 	  <command>

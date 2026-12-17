@@ -382,6 +382,27 @@ The selected “Copy Language” will replace the “Destination Language”.  A
   <data name="importcomplete.Text" xml:space="preserve">
     <value>Import Complete</value>
   </data>
+  <data name="importbackground.Text" xml:space="preserve">
+    <value>After the upload finishes, the import runs in the background. You can close this window and return later to check its status.</value>
+  </data>
+  <data name="importqueued.Text" xml:space="preserve">
+    <value>Waiting for the scheduler to start the import.</value>
+  </data>
+  <data name="importrunning.Text" xml:space="preserve">
+    <value>The import is in progress.</value>
+  </data>
+  <data name="importretrying.Text" xml:space="preserve">
+    <value>Unable to check the import status. Retrying; the import may still be running.</value>
+  </data>
+  <data name="importcheck.Text" xml:space="preserve">
+    <value>Return to import</value>
+  </data>
+  <data name="importcloseretry.Text" xml:space="preserve">
+    <value>Unable to close the completed import. Please try again.</value>
+  </data>
+  <data name="importnew.Text" xml:space="preserve">
+    <value>Import another prebuild</value>
+  </data>
   <data name="importsuccessmessage.Text" xml:space="preserve">
     <value>Your pre-build import has been completed successfully. The portal has been restored with the imported data.</value>
   </data>
@@ -393,7 +414,7 @@ The selected “Copy Language” will replace the “Destination Language”.  A
   </data>
   <data name="importwebconfigwarning.Text" xml:space="preserve">
     <value>WARNING: Ensure your web.config allows large file uploads. Add or update these settings: 
-  &amp;lt;system.web&amp;gt;&amp;lt;httpRuntime maxRequestLength="102400" executionTimeout="3600" /&amp;gt;&amp;lt;/system.web&amp;gt; 
+  &amp;lt;system.web&amp;gt;&amp;lt;httpRuntime maxRequestLength="102400" /&amp;gt;&amp;lt;/system.web&amp;gt;
   &amp;lt;system.webServer&amp;gt;&amp;lt;security&amp;gt;&amp;lt;requestFiltering&amp;gt;&amp;lt;requestLimits maxAllowedContentLength="104857600" /&amp;gt;&amp;lt;/requestFiltering&amp;gt;&amp;lt;/security&amp;gt;&amp;lt;/system.webServer&amp;gt; 
   The application will restart after web.config changes.</value>
   </data>
@@ -401,7 +422,7 @@ The selected “Copy Language” will replace the “Destination Language”.  A
     <value>Web.Config Upload Settings</value>
   </data>
   <data name="webconfigrequirement.Text" xml:space="preserve">
-    <value>Large file uploads require web.config settings to be configured. Enter the maximum upload size and execution timeout, then save to update your web.config file.</value>
+    <value>Large file uploads require web.config settings to be configured. Enter the maximum upload size, then save to update your web.config file.</value>
   </data>
   <data name="maxuploadsizemb.Text" xml:space="preserve">
     <value>Maximum Upload Size (MB)</value>

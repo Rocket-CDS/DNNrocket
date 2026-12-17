@@ -36,7 +36,7 @@ namespace RocketTools.API
             var rtnDic = new Dictionary<string, object>();
 
             paramCmd = InitCmd(paramCmd, systemInfo, interfaceInfo, postInfo, paramInfo, langRequired);
-            if (storeparamCmd == "rockettools_checkexportstatus" && !UserUtils.IsAdministrator())
+            if ((storeparamCmd == "rockettools_checkexportstatus" || storeparamCmd == "rockettools_checkimportstatus") && !UserUtils.IsAdministrator())
             {
                 rtnDic.Add("outputhtml", "false: Must be Administrator.");
                 return rtnDic;
@@ -170,8 +170,20 @@ namespace RocketTools.API
                 case "rockettools_importprebuild":
                     strOut = ImportPreBuild();
                     break;
+                case "rockettools_importprebuildnew":
+                    strOut = ImportPreBuild(false);
+                    break;
                 case "rockettools_importprebuildexe":
                     strOut = ImportPreBuildExe();
+                    break;
+                case "rockettools_checkimportstatus":
+                    strOut = CheckImportStatus();
+                    break;
+                case "rockettools_importprebuildcomplete":
+                    strOut = ImportPreBuildComplete();
+                    break;
+                case "rockettools_acknowledgeimport":
+                    strOut = AcknowledgeImportComplete();
                     break;
                 case "rockettools_savewebconfigsettings":
                     strOut = SaveWebConfig();

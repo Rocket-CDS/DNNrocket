@@ -254,8 +254,18 @@ namespace RocketTools.API
 
         #region "Import"
 
-        public string ImportPreBuild()
+        public string ImportPreBuild(bool showLatest = true)
         {
+            if (!UserUtils.IsAdministrator()) return "Must be Administrator.";
+            var job = PrebuildImportJobs.GetActive(_portalId);
+            if (job == null && showLatest) job = PrebuildImportJobs.GetLatest(_portalId);
+            if (job != null && job.State == 4 && job.Acknowledged == 1) job = null;
+            if (job != null)
+            {
+                _passSettings["jobid"] = job.Id.ToString();
+                if (job.State == 4) _passSettings["importprebuild"] = "true";
+                else return ImportPreBuildProcess();
+            }
             var razorTempl = _appThemeTools.GetTemplate("prebuildimport.cshtml");
             var pr = RenderRazorUtils.RazorProcessData(razorTempl, null, _dataObjects, _passSettings, _sessionParams, true);
             if (!pr.IsValid) return pr.ErrorMsg;
@@ -264,19 +274,84 @@ namespace RocketTools.API
         public string ImportPreBuildExe()
         {
             if (!UserUtils.IsAdministrator()) return "Must be Administrator.";
-            var userId = UserUtils.GetCurrentUserId();
-            var portalId = _portalData.PortalId;
-            var importfileupload = _postInfo.GetXmlProperty("genxml/hidden/importfileupload");
-            if (importfileupload != "" && Path.GetExtension(importfileupload).ToLower() == ".zip")
+            try
             {
-                var importFile = PortalUtils.TempDirectoryMapPath(portalId) + "\\" + UserUtils.GetCurrentUserId() + "_" + Path.GetFileNameWithoutExtension(importfileupload);
-                if (!File.Exists(importFile)) return ImportPreBuild();
-
+                var upload = _postInfo.GetXmlProperty("genxml/hidden/importfileupload");
+                if (String.IsNullOrEmpty(upload) || !String.Equals(Path.GetExtension(upload), ".zip", StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("Select a prebuild ZIP file to import.");
+                var userId = UserUtils.GetCurrentUserId();
+                var importFile = Path.Combine(PortalUtils.TempDirectoryMapPath(_portalId), userId + "_" + Path.GetFileNameWithoutExtension(upload));
+                if (!File.Exists(importFile)) throw new FileNotFoundException("The uploaded prebuild file was not found. Please upload it again.");
+                PrebuildImportScheduler.EnsureInstalled();
+                var job = PrebuildImportJobs.Enqueue(_portalId, userId, importFile);
+                _passSettings["jobid"] = job.Id.ToString();
+                return ImportPreBuildProcess();
+            }
+            catch (Exception ex)
+            {
+                LogUtils.LogException(ex);
+                return "ERROR: " + ex.Message;
+            }
+        }
+        private string ImportPreBuildProcess()
+        {
+            var template = _appThemeTools.GetTemplate("prebuildimportprocess.cshtml");
+            var result = RenderRazorUtils.RazorProcessData(template, null, _dataObjects, _passSettings, _sessionParams, true);
+            return result.IsValid ? result.RenderedText : result.ErrorMsg;
+        }
+        public string CheckImportStatus()
+        {
+            if (!UserUtils.IsAdministrator()) return "false: Must be Administrator.";
+            try
+            {
+                var job = PrebuildImportJobs.Get(_portalId, _paramInfo.GetXmlPropertyInt("genxml/hidden/jobid"));
+                if (job == null) return "false: Job not found.";
+                if (job.State >= 0 && job.State <= 3)
+                {
+                    var error = PrebuildImportScheduler.AvailabilityError();
+                    if (error != null) return "false: " + error;
+                }
+                return PrebuildImportJobs.FormatStatus(job.State, job.Error);
+            }
+            catch (Exception ex)
+            {
+                LogUtils.LogException(ex);
+                return "false: " + ex.Message;
+            }
+        }
+        public string ImportPreBuildComplete()
+        {
+            if (!UserUtils.IsAdministrator()) return "Must be Administrator.";
+            var job = PrebuildImportJobs.Get(_portalId, _paramInfo.GetXmlPropertyInt("genxml/hidden/jobid"));
+            if (job == null || job.State != 4) return "ERROR: Import is not complete.";
+            _passSettings["importprebuild"] = "true";
+            _passSettings["jobid"] = job.Id.ToString();
+            var template = _appThemeTools.GetTemplate("prebuildimport.cshtml");
+            var result = RenderRazorUtils.RazorProcessData(template, null, _dataObjects, _passSettings, _sessionParams, true);
+            return result.IsValid ? result.RenderedText : result.ErrorMsg;
+        }
+        public string AcknowledgeImportComplete()
+        {
+            if (!UserUtils.IsAdministrator()) return "ERROR: Must be Administrator.";
+            try
+            {
+                PrebuildImportJobs.Acknowledge(_portalId, _paramInfo.GetXmlPropertyInt("genxml/hidden/jobid"));
+                return "true";
+            }
+            catch (Exception ex)
+            {
+                LogUtils.LogException(ex);
+                return "ERROR: " + ex.Message;
+            }
+        }
+        internal static void PreparePortalForImport(int portalId)
+        {
+                var _objCtrl = new DNNrocketController();
                 // Remove Workflow for HtmlText, solve DNN bug
                 var sqlcmd = "DELETE ht FROM {databaseOwner}[{objectQualifier}HtmlText] ht INNER JOIN {databaseOwner}[{objectQualifier}Modules] m ON ht.ModuleID = m.ModuleID WHERE m.PortalID = " + portalId;
                 _objCtrl.ExecSql(sqlcmd);
                 _objCtrl.ExecSql("delete {databaseOwner}[{objectQualifier}ContentWorkflows] where PortalID = " + portalId);
-                RemoveWorkflowFromPortal();
+                RemoveWorkflowFromPortal(portalId);
 
                 // Remove Existing RocketData
                 _objCtrl.ExecSql("delete {databaseOwner}[{objectQualifier}DNNrocket] where PortalID = " + portalId);
@@ -310,21 +385,9 @@ namespace RocketTools.API
                 }
 
                 PortalUtils.ClearPortalContent(portalId);
-
-                // ######### DO IMPORT ####################################################
-                var exportImportJob = DNNrocketUtils.ImportWebsite(portalId, importFile);
-
-                try
-                {
-                    File.Delete(importFile);
-                }
-                catch (Exception ex)
-                {
-                    LogUtils.LogSystem("ERROR: on import: " + ex.ToString());
-                }
-                if (exportImportJob == null) return "ERROR: no importJob created";
-                // ######################################################################## 
-
+        }
+        internal void CompletePortalImport(int portalId, int userId, ExportImportJob exportImportJob)
+        {
                 // Check portal alias, in case extra language added.
                 //var currentUrl = _sessionParams.Get("requesturl");
                 //if (GeneralUtils.IsAbsoluteUrl(currentUrl))
@@ -510,24 +573,7 @@ namespace RocketTools.API
                                 {
                                     if (rocketInterface.IsProvider("importmodule"))
                                     {
-                                        if (rocketInterface.Exists)
-                                        {
-                                            var postInfo = new SimplisityInfo();
-                                            var paramInfo = new SimplisityInfo();
-                                            try
-                                            {
-                                                paramInfo.SetXmlPropertyInt("genxml/hidden/portalid", portalId);
-                                                paramInfo.SetXmlProperty("genxml/hidden/systemkey", systemData.SystemKey);
-                                                paramInfo.SetXmlProperty("genxml/hidden/extractfolder", importMapPathFolder);
-                                                var exportZipMapPath = "";
-                                                var returnDictionary = DNNrocketUtils.GetProviderReturn("rocketdirectoryapi_importdata", systemData.SystemInfo, rocketInterface, postInfo, paramInfo, "", "");
-                                                if (returnDictionary.ContainsKey("outputhtml")) exportZipMapPath = (string)returnDictionary["outputhtml"];
-                                            }
-                                            catch (Exception ex)
-                                            {
-                                                LogUtils.LogException(ex);
-                                            }
-                                        }
+                                        DirectoryPrebuildImport.Import(portalId, systemData.SystemKey, importMapPathFolder, rocketInterface);
                                     }
                                 }
                             }
@@ -571,24 +617,19 @@ namespace RocketTools.API
                             try
                             {
                                 var projectName = at.GetXmlProperty("genxml/textbox/name");
-                                if (at.GetXmlProperty("genxml/textbox/githubtoken") == "") appThemeProjectData.DownloadGitHubProject(projectName);
+                                if (at.GetXmlProperty("genxml/textbox/githubtoken") == "") appThemeProjectData.DownloadGitHubProject(projectName, null, portalId);
                             }
-                            catch (Exception)
+                            catch (Exception ex)
                             {
-                                // ignore
+                                LogUtils.LogException(ex);
                             }
                         }
                     }
 
                     Directory.Delete(importMapPathFolder, true);
-
-                    _passSettings.Add("importprebuild", "true"); // flag to show completed msg
                 }
 
-
-                CacheFileUtils.ClearAllCache(_portalData.PortalId);
-            }
-            return ImportPreBuild();
+                CacheFileUtils.ClearAllCache(portalId);
         }
         private static int GetNewModuleId(int portalId, int legacyModuleId)
         {
@@ -768,17 +809,16 @@ namespace RocketTools.API
             if (UserUtils.IsSuperUser())
             {
                 var maxuploadsizemb = _postInfo.GetXmlProperty("genxml/textbox/maxuploadsizemb");
-                var executiontimeoutminutes = _postInfo.GetXmlProperty("genxml/textbox/executiontimeoutminutes");
 
                 var webConfigPath = Globals.ApplicationMapPath + "\\web.config";
 
-                if (!string.IsNullOrEmpty(maxuploadsizemb) || !string.IsNullOrEmpty(executiontimeoutminutes))
+                if (!string.IsNullOrEmpty(maxuploadsizemb))
                 {
                     var xmlDoc = new System.Xml.XmlDocument();
                     xmlDoc.Load(webConfigPath);
 
-                    // Update maxRequestLength and executionTimeout in system.web/httpRuntime
-                    if (!string.IsNullOrEmpty(maxuploadsizemb) || !string.IsNullOrEmpty(executiontimeoutminutes))
+                    // Update maxRequestLength in system.web/httpRuntime
+                    if (!string.IsNullOrEmpty(maxuploadsizemb))
                     {
                         var systemWeb = xmlDoc.SelectSingleNode("//configuration/system.web") as System.Xml.XmlElement;
                         if (systemWeb != null)
@@ -794,12 +834,6 @@ namespace RocketTools.API
                             {
                                 var maxRequestLengthKB = uploadSizeMB * 1024;
                                 httpRuntime.SetAttribute("maxRequestLength", maxRequestLengthKB.ToString());
-                            }
-
-                            if (!string.IsNullOrEmpty(executiontimeoutminutes) && int.TryParse(executiontimeoutminutes, out var timeoutMinutes))
-                            {
-                                var executionTimeoutSeconds = timeoutMinutes * 60;
-                                httpRuntime.SetAttribute("executionTimeout", executionTimeoutSeconds.ToString());
                             }
                         }
                     }

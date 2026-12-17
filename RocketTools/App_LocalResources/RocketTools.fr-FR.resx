@@ -382,6 +382,27 @@ La "Langue de copie" sélectionnée remplacera la "Langue de destination".  TOUT
   <data name="importcomplete.Text" xml:space="preserve">
     <value>Importation terminée</value>
   </data>
+  <data name="importbackground.Text" xml:space="preserve">
+    <value>Après le téléchargement, l'importation s'exécute en arrière-plan. Vous pouvez fermer cette fenêtre et revenir vérifier son état.</value>
+  </data>
+  <data name="importqueued.Text" xml:space="preserve">
+    <value>En attente du démarrage de l'importation par le planificateur.</value>
+  </data>
+  <data name="importrunning.Text" xml:space="preserve">
+    <value>L'importation est en cours.</value>
+  </data>
+  <data name="importretrying.Text" xml:space="preserve">
+    <value>Impossible de vérifier l'état de l'importation. Nouvelle tentative ; elle est peut-être toujours en cours.</value>
+  </data>
+  <data name="importcheck.Text" xml:space="preserve">
+    <value>Retourner à l'importation</value>
+  </data>
+  <data name="importcloseretry.Text" xml:space="preserve">
+    <value>Impossible de fermer l'importation terminée. Veuillez réessayer.</value>
+  </data>
+  <data name="importnew.Text" xml:space="preserve">
+    <value>Importer un autre préconstruit</value>
+  </data>
   <data name="importsuccessmessage.Text" xml:space="preserve">
     <value>Votre importation préconstruite a été effectuée avec succès. Le portail a été restauré avec les données importées.</value>
   </data>
@@ -393,7 +414,7 @@ La "Langue de copie" sélectionnée remplacera la "Langue de destination".  TOUT
   </data>
   <data name="importwebconfigwarning.Text" xml:space="preserve">
     <value>ATTENTION : Assurez-vous que votre web.config autorise les téléchargements de fichiers volumineux. Ajoutez ou mettez à jour ces paramètres : 
-  &amp;lt;system.web&amp;gt;&amp;lt;httpRuntime maxRequestLength="102400" executionTimeout="3600" /&amp;gt;&amp;lt;/system.web&amp;gt; 
+  &amp;lt;system.web&amp;gt;&amp;lt;httpRuntime maxRequestLength="102400" /&amp;gt;&amp;lt;/system.web&amp;gt;
   &amp;lt;system.webServer&amp;gt;&amp;lt;security&amp;gt;&amp;lt;requestFiltering&amp;gt;&amp;lt;requestLimits maxAllowedContentLength="104857600" /&amp;gt;&amp;lt;/requestFiltering&amp;gt;&amp;lt;/security&amp;gt;&amp;lt;/system.webServer&amp;gt; 
   L'application redémarrera après les modifications du web.config.</value>
   </data>
@@ -401,7 +422,7 @@ La "Langue de copie" sélectionnée remplacera la "Langue de destination".  TOUT
     <value>Paramètres de téléchargement Web.Config</value>
   </data>
   <data name="webconfigrequirement.Text" xml:space="preserve">
-    <value>Les téléchargements de fichiers volumineux nécessitent la configuration des paramètres web.config. Entrez la taille maximale de téléchargement et le délai d'exécution, puis enregistrez pour mettre à jour votre fichier web.config.</value>
+    <value>Les téléchargements de fichiers volumineux nécessitent la configuration des paramètres web.config. Entrez la taille maximale de téléchargement, puis enregistrez pour mettre à jour votre fichier web.config.</value>
   </data>
   <data name="maxuploadsizemb.Text" xml:space="preserve">
     <value>Taille maximale de téléchargement (Mo)</value>

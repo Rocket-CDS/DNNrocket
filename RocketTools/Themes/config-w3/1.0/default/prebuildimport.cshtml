@@ -12,7 +12,6 @@
 @{
     // Read current web.config values
     int maxUploadSizeMB = 100; // Default
-    int executionTimeoutMinutes = 60; // Default
 
     try
     {
@@ -23,9 +22,6 @@
         {
             // maxRequestLength is in KB, convert to MB
             maxUploadSizeMB = httpRuntimeSection.MaxRequestLength / 1024;
-
-            // executionTimeout is in seconds, convert to minutes
-            executionTimeoutMinutes = (int)httpRuntimeSection.ExecutionTimeout.TotalSeconds / 60;
         }
     }
     catch (Exception ex)
@@ -42,6 +38,11 @@
         <div class="w3-panel w3-pale-green w3-border w3-border-green w3-round">
             <h3 class="w3-text-green">@ResourceKey("RocketTools.importcomplete")</h3>
             <p>@ResourceKey("RocketTools.importsuccessmessage")</p>
+            <div class="w3-margin-bottom">
+                <button type="button" class="w3-button w3-blue" id="prebuild-import-close" data-jobid="@Model.GetSettingInt("jobid")">@ResourceKey("DNNrocket.close")</button>
+            </div>
+            <p id="prebuild-import-close-error" class="w3-text-red" role="alert" style="display:none"></p>
+            <span id="prebuild-import-close-retry" style="display:none">@ResourceKey("RocketTools.importcloseretry")</span>
         </div>
     }
     else
@@ -72,18 +73,9 @@
                         <small class="w3-text-grey" style="margin-left:10px;">@ResourceKey("RocketTools.maxuploadsizehelp")</small>
                     </div>
                 </div>
-                <div class="w3-row w3-margin-bottom">
-                    <div class="w3-col" style="width:250px">
-                        <label class="w3-text-grey" style="text-align:right;display:block;padding-top:8px;"><b>@ResourceKey("RocketTools.executiontimeoutminutes")</b></label>
-                    </div>
-                    <div class="w3-rest">
-                        <input class="w3-input w3-border" type="number" id="executiontimeoutminutes" s-xpath="genxml/textbox/executiontimeoutminutes" s-update="save" value="@executionTimeoutMinutes" min="1" max="1440" style="width:80px;display:inline-block;">
-                        <small class="w3-text-grey" style="margin-left:10px;">@ResourceKey("RocketTools.executiontimeouthelp")</small>
-                    </div>
                 </div>
-            </div>
 
-            <div class="w3-margin-top w3-margin-bottom">
+                <div class="w3-margin-top w3-margin-bottom">
                 <button class="w3-button w3-red simplisity_click" id="saveWebConfigBtn" s-cmd="rockettools_savewebconfigsettings" s-post="#webconfigsettings" s-reload="true">
                     @ButtonText(ButtonTypes.save) @ResourceKey("RocketTools.savewebconfigsettings")
                 </button>
@@ -130,6 +122,35 @@
 
 <script>
     $(document).ready(function() {
+
+        $('#prebuild-import-close').on('click', function () {
+            var button = $(this);
+            var fields = JSON.stringify({ jobid: String(button.attr('data-jobid')) });
+            var params = simplisity_sessionpost();
+            var systemKey = simplisity_getsystemkey(fields);
+            button.prop('disabled', true);
+            $.ajax({
+                type: 'POST',
+                url: '/Desktopmodules/dnnrocket/api/rocket/action?cmd=rockettools_acknowledgeimport&systemkey=' + encodeURIComponent(systemKey),
+                timeout: 30000,
+                cache: false,
+                data: {
+                    inputjson: encodeURIComponent(simplisity_ConvertFormToJSON('', '', fields, params)),
+                    paramjson: encodeURIComponent(simplisity_ConvertParamToJSON(fields, params)),
+                    simplisity_cmd: 'rockettools_acknowledgeimport'
+                }
+            }).done(function (result) {
+                if (String(result).trim() === 'true') {
+                    $('#toolsmodal').hide();
+                } else {
+                    $('#prebuild-import-close-error').text(String(result)).show();
+                }
+            }).fail(function () {
+                $('#prebuild-import-close-error').text($('#prebuild-import-close-retry').text()).show();
+            }).always(function () {
+                button.prop('disabled', false);
+            });
+        });
 
         $('#importfileupload').on('change', function(e) {
             var files = e.target.files;

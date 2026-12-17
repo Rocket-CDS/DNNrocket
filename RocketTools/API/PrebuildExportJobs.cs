@@ -42,6 +42,7 @@ namespace RocketTools.API
                 DECLARE @id int, @lockResult int;
                 EXEC @lockResult = sp_getapplock @Resource=" + Quote("RocketPrebuildEnqueue:" + portalId) + @", @LockMode='Exclusive', @LockOwner='Transaction', @LockTimeout=10000;
                 IF @lockResult < 0 THROW 50000, 'Could not acquire prebuild export queue lock.', 1;
+                IF EXISTS (SELECT 1 FROM " + Table + @" WHERE TypeCode='ROCKETPREBUILDIMPORT' AND PortalId=" + portalId + @" AND SortOrder IN (-1,0,1,2,3)) THROW 50000, 'A prebuild import is active or blocked for this portal.', 1;
                 SELECT TOP (1) @id=ItemId FROM " + Table + @" WHERE TypeCode=" + Quote(JobType) + " AND PortalId=" + portalId + @" AND SortOrder IN (-1,0,1,2,3) ORDER BY ItemId DESC;
                 IF @id IS NULL BEGIN INSERT INTO " + Table + @" (TypeCode,PortalId,UserId,SortOrder,ModifiedDate) VALUES (" + Quote(JobType) + "," + portalId + "," + userId + @",0,GETUTCDATE()); SET @id=SCOPE_IDENTITY(); END
                 COMMIT; SELECT @id;");

@@ -68,6 +68,9 @@ $suffix = @'
 			if (PrebuildExportJobs.Enqueue(portal, 13).Id != blocked.Id) throw new Exception("Blocked job allowed another export.");
 			try { PrebuildExportJobs.Update(-100, "SortOrder=1"); throw new Exception("Missing job update succeeded."); }
 			catch (SqlException) { }
+			new DNNrocketController().ExecSql("INSERT INTO {databaseOwner}[{objectQualifier}DNNrocketTemp] (PortalId,UserId,TypeCode,SortOrder) VALUES (" + (portal + 2) + ",10,'ROCKETPREBUILDIMPORT',2)");
+			try { PrebuildExportJobs.Enqueue(portal + 2, 10); throw new Exception("Active import allowed an export."); }
+			catch (SqlException) { }
 		}
 	}
 }
@@ -82,7 +85,7 @@ try {
 	$cmd.ExecuteNonQuery() | Out-Null
 	[DNNrocketAPI.DNNrocketController]::Table = $table
 	[RocketTools.API.QueueTests]::Run()
-	$cmd.CommandText = "INSERT INTO $table (PortalId,UserId,TypeCode,SortOrder) VALUES (42,1,'ACTIONRETURN',0),(42,1,NULL,0); SELECT COUNT(*) FROM $table WHERE TypeCode='ROCKETPREBUILDJOB'"
+	$cmd.CommandText = "INSERT INTO $table (PortalId,UserId,TypeCode,SortOrder) VALUES (42,1,'ACTIONRETURN',0),(42,1,NULL,0); SELECT COUNT(*) FROM $table WHERE TypeCode IN ('ROCKETPREBUILDJOB','ROCKETPREBUILDIMPORT')"
 	$jobCount = [int]$cmd.ExecuteScalar()
 	$utils = Get-Content -Raw (Join-Path $root 'API\Components\DNNrocketUtils.cs')
 	$cleanup = [regex]::Match($utils, 'objCtrl\.ExecSql\("(DELETE FROM \{databaseOwner\}\[\{objectQualifier\}DNNrocketTemp\][^"]+)"\);')

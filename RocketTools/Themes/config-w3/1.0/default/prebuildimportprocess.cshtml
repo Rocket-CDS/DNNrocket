@@ -1,0 +1,76 @@
+﻿@inherits RocketTools.RocketToolsTokens<Simplisity.SimplisityRazor>
+@using Simplisity;
+@using DNNrocketAPI.Components;
+
+@AddProcessData("resourcepath", "/DesktopModules/DNNrocket/RocketTools/App_LocalResources/")
+
+<div id="prebuild-import-progress" class="w3-panel w3-pale-blue w3-border w3-border-blue w3-round">
+    <h3>@ResourceKey("RocketTools.importprogress")</h3>
+    <p>@ResourceKey("RocketTools.importbackground")</p>
+    <p>JobId: @Model.GetSettingInt("jobid")</p>
+    <p id="prebuild-import-status">@ResourceKey("RocketTools.importqueued")</p>
+    <span id="prebuild-import-queued" style="display:none">@ResourceKey("RocketTools.importqueued")</span>
+    <span id="prebuild-import-running" style="display:none">@ResourceKey("RocketTools.importrunning")</span>
+    <p class="w3-text-red" id="prebuild-import-error" role="alert" style="display:none"></p>
+    <span id="prebuild-import-retrying" style="display:none">@ResourceKey("RocketTools.importretrying")</span>
+    <div id="prebuild-import-back" style="display:none">
+        <div class="w3-button w3-blue simplisity_click" s-cmd="rockettools_importprebuildnew" s-return="#toolsmodalcontainer">
+            @ResourceKey("RocketTools.importcheck")
+        </div>
+    </div>
+</div>
+<script>
+    (function ($) {
+        var panel = document.getElementById('prebuild-import-progress');
+        var jobId = @Model.GetSettingInt("jobid");
+        var fields = JSON.stringify({ jobid: String(jobId) });
+        var stopped = false;
+        function request(command) {
+            var params = simplisity_sessionpost();
+            var systemKey = simplisity_getsystemkey(fields);
+            return $.ajax({
+                type: 'POST',
+                url: '/Desktopmodules/dnnrocket/api/rocket/action?cmd=' + encodeURIComponent(command) + '&systemkey=' + encodeURIComponent(systemKey),
+                cache: false,
+                timeout: 30000,
+                data: {
+                    inputjson: encodeURIComponent(simplisity_ConvertFormToJSON('', '', fields, params)),
+                    paramjson: encodeURIComponent(simplisity_ConvertParamToJSON(fields, params)),
+                    simplisity_cmd: command
+                }
+            });
+        }
+        function isActive() { return !stopped && document.documentElement.contains(panel); }
+        function scheduleCheck() { if (isActive()) { window.setTimeout(checkStatus, 5000); } }
+        function retry() {
+            if (isActive()) {
+                $(panel).find('#prebuild-import-error').text($(panel).find('#prebuild-import-retrying').text()).show();
+                scheduleCheck();
+            }
+        }
+        function checkStatus() {
+            if (!isActive()) return;
+            request('rockettools_checkimportstatus').done(function (data) {
+                if (!isActive()) return;
+                var status = String(data).trim();
+                if (status === 'true') {
+                    request('rockettools_importprebuildcomplete').done(function (html) {
+                        if (isActive()) {
+                            stopped = true;
+                            $('#toolsmodalcontainer').html(html).trigger('change');
+                        }
+                    }).fail(retry);
+                } else if (status === '' || status === 'queued' || status === 'running') {
+                    if (status !== '') $(panel).find('#prebuild-import-status').text($(panel).find('#prebuild-import-' + status).text());
+                    $(panel).find('#prebuild-import-error').hide();
+                    scheduleCheck();
+                } else {
+                    stopped = true;
+                    $(panel).find('#prebuild-import-error').text(status).show();
+                    $(panel).find('#prebuild-import-back').show();
+                }
+            }).fail(retry);
+        }
+        checkStatus();
+    }(jQuery));
+</script>

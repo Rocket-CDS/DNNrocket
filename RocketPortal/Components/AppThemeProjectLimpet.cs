@@ -259,6 +259,11 @@ namespace Rocket.AppThemes.Components
         /// </summary>
         public void DownloadGitHubProject(string projectName, List<string> selectedFolders = null)
         {
+            DownloadGitHubProject(projectName, selectedFolders, -1);
+        }
+
+        public void DownloadGitHubProject(string projectName, List<string> selectedFolders, int portalId)
+        {
             LogUtils.LogSystem("DownloadGitHubProject: " + projectName + " - START");
 
             var githubToken = GitHubToken(projectName);
@@ -289,7 +294,7 @@ namespace Rocket.AppThemes.Components
                     var apiUrl = repoApiBase + $"/zipball/{branch}";
                     try
                     {
-                        if (TryDownloadFromUrl(apiUrl, projectName, githubToken, selectedFolders))
+                        if (TryDownloadFromUrl(apiUrl, projectName, githubToken, selectedFolders, portalId))
                         {
                             LogUtils.LogSystem($"Successfully downloaded from branch: {branch}");
                             return;
@@ -304,7 +309,7 @@ namespace Rocket.AppThemes.Components
                 // Fallback: plain public archive URL (no auth) - works for public repos even if token failed
                 try
                 {
-                    if (TryDownloadFromUrl(publicUrl, projectName, null, selectedFolders))
+                    if (TryDownloadFromUrl(publicUrl, projectName, null, selectedFolders, portalId))
                     {
                         LogUtils.LogSystem($"Successfully downloaded from public URL, branch: {branch}");
                         return;
@@ -319,9 +324,9 @@ namespace Rocket.AppThemes.Components
             LogUtils.LogSystem("ERROR: Failed to download from any branch");
         }
 
-        private bool TryDownloadFromUrl(string downloadUrl, string projectName, string githubToken, List<string> selectedFolders = null)
+        private bool TryDownloadFromUrl(string downloadUrl, string projectName, string githubToken, List<string> selectedFolders, int portalId)
         {
-            var zFile = PortalUtils.TempDirectoryMapPath().TrimEnd('\\') + "\\" + projectName + "_download.zip";
+            var zFile = PortalUtils.TempDirectoryMapPath(portalId).TrimEnd('\\') + "\\" + projectName + "_download.zip";
             var hasToken = !string.IsNullOrEmpty(githubToken);
 
             try
@@ -390,7 +395,7 @@ namespace Rocket.AppThemes.Components
 
                 File.WriteAllBytes(zFile, contents);
                 LogUtils.LogSystem("Download successful: " + zFile);
-                ProcessDownloadedFile(zFile, projectName, selectedFolders);
+                ProcessDownloadedFile(zFile, projectName, selectedFolders, portalId);
                 return true;
             }
             catch (Exception ex)
@@ -399,10 +404,10 @@ namespace Rocket.AppThemes.Components
                 return false;
             }
         }
-        private void ProcessDownloadedFile(string zFile, string projectName, List<string> selectedFolders = null)
+        private void ProcessDownloadedFile(string zFile, string projectName, List<string> selectedFolders, int portalId)
         {
             // unzip
-            var extractDir = PortalUtils.TempDirectoryMapPath().TrimEnd('\\') + "\\TempExtractDir";
+            var extractDir = PortalUtils.TempDirectoryMapPath(portalId).TrimEnd('\\') + "\\TempExtractDir";
             if (Directory.Exists(extractDir)) Directory.Delete(extractDir, true);
             Directory.CreateDirectory(extractDir);
             DNNrocketUtils.ExtractZipFolder(zFile, extractDir, true);
