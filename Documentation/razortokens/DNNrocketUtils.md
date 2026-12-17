@@ -103,7 +103,7 @@
 <details class="clean-accordion">
 	<summary>ClearTempDB</summary>
 	<div class="token-details">
-		<p><strong>Description:</strong> Deletes all data from the &#39;DNNrocketTemp&#39; table.</p>
+		<p><strong>Description:</strong> Clears temporary records except prebuild export jobs.</p>
 		<strong>Signature</strong>
 		<pre><code>public static void ClearTempDB()</code></pre>
 		<strong>Example</strong>

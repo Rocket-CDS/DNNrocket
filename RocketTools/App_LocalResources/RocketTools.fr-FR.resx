@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -357,6 +357,27 @@ La "Langue de copie" sélectionnée remplacera la "Langue de destination".  TOUT
   </data>
   <data name="pleasewait.Text" xml:space="preserve">
     <value>Veuillez patienter pendant que l'exportation se termine.</value>
+  </data>
+  <data name="exportbackground.Text" xml:space="preserve">
+    <value>L'exportation s'exécute en arrière-plan. Vous pouvez fermer cette fenêtre et revenir plus tard pour vérifier son état.</value>
+  </data>
+  <data name="exportqueued.Text" xml:space="preserve">
+    <value>En attente du démarrage de l'exportation par le planificateur.</value>
+  </data>
+  <data name="exportrunning.Text" xml:space="preserve">
+    <value>L'exportation est en cours.</value>
+  </data>
+  <data name="exportretrying.Text" xml:space="preserve">
+    <value>Impossible de vérifier l'état de l'exportation. Nouvelle tentative ; l'exportation est peut-être toujours en cours.</value>
+  </data>
+  <data name="exportretry.Text" xml:space="preserve">
+    <value>Réessayer ou vérifier l'exportation</value>
+  </data>
+  <data name="deleteprebuildexports.Text" xml:space="preserve">
+    <value>Supprimer les exportations préconstruites</value>
+  </data>
+  <data name="deleteprebuildconfirm.Text" xml:space="preserve">
+    <value>Supprimer toutes les archives préconstruites de ce portail ? Cette action est irréversible.</value>
   </data>
   <data name="importcomplete.Text" xml:space="preserve">
     <value>Importation terminée</value>

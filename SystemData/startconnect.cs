@@ -137,8 +137,8 @@ namespace DNNrocket.System
                         CacheUtilsDNN.ClearAllCache();
                         CacheUtils.ClearAllCache();
                         DNNrocketUtils.ClearAllCache();
-                        _systemData.ClearTempDB();
-                        strOut = "<h1>DNNrocketTemp Database table clear</h1>";
+                        DNNrocketUtils.ClearTempDB();
+                        strOut = "<h1>DNNrocketTemp cleared; prebuild export jobs retained</h1>";
                         break;                        
                     case "systemapi_globaldetail":
                         strOut = SystemGlobalDetail();

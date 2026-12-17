@@ -36,6 +36,11 @@ namespace RocketTools.API
             var rtnDic = new Dictionary<string, object>();
 
             paramCmd = InitCmd(paramCmd, systemInfo, interfaceInfo, postInfo, paramInfo, langRequired);
+            if (storeparamCmd == "rockettools_checkexportstatus" && !UserUtils.IsAdministrator())
+            {
+                rtnDic.Add("outputhtml", "false: Must be Administrator.");
+                return rtnDic;
+            }
 
                 switch (paramCmd)
                 {
@@ -152,6 +157,9 @@ namespace RocketTools.API
                     break;
                 case "rockettools_exportprebuildexe":
                     strOut = ExportPreBuildExe();
+                    break;
+                case "rockettools_deleteprebuildexports":
+                    strOut = DeletePreBuildExports();
                     break;
                 case "rockettools_checkexportstatus":
                     strOut = CheckExportStatus();

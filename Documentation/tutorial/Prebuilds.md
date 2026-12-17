@@ -1,4 +1,4 @@
-# Using Prebuilds for Site Export and Import
+﻿# Using Prebuilds for Site Export and Import
 
 The Prebuild feature, found in the Rocket Tools section, is a powerful utility for creating and restoring complete snapshots of your DNN website. It extends the standard DNN Site Export/Import functionality by including critical Rocket-specific data, making it the recommended way to migrate or back up a Rocket-powered site.
 
@@ -18,10 +18,14 @@ A Prebuild is more than just a standard site export. Here’s what makes it diff
 
 Exporting your site into a prebuild package is a straightforward process.
 
-1.  Navigate to the Persona Bar and go to **Rocket > Tools**.
-2.  Find and click on the **Export Prebuild** option.
-3.  The system will begin packaging the entire site, including all content and Rocket data, into a single `.zip` file.
-4.  Once the process is complete, your browser will prompt you to save the prebuild `.zip` file to your local computer.
+1.  Navigate to the Persona Bar and go to **Rocket > Tools** as an administrator.
+2.  Find and click on the **Export Prebuild** option, then start the export.
+3.  The DNN scheduler packages the site, including Rocket data, in the background. You may close the window and return to **Export Prebuild** later to check progress. The scheduler and application must be running for the export to progress.
+4.  When the export is complete, click **Download Pre-Build** to save the `.zip` file.
+
+Only the newest prebuild archive is retained for each portal. Older prebuild archives are deleted after the new archive has been created and verified. Use **Delete Prebuild Exports** to delete the portal's saved archives without starting a new export. This does not delete DNN's export job history or export directories.
+
+**Important:** Export preparation changes live portal workflow and version data: it publishes the latest page versions and removes older versions, including drafts, and associated workflow logs. Back up the portal before exporting if you need to retain these.
 
 ---
 

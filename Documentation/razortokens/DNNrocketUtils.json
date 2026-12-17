@@ -141,7 +141,7 @@
     "type": "csharp-method",
     "name": "ClearTempDB",
     "source_file": "D:\\NEVOWEB\\Project\\DesktopModules\\DNNrocket\\API\\Components\\DNNrocketUtils.cs",
-    "description": "Deletes all data from the \u0027DNNrocketTemp\u0027 table.",
+    "description": "Clears temporary records except prebuild export jobs.",
     "signature": "public static void ClearTempDB()",
     "classname": "DNNrocketUtils",
     "isstatic": "true",

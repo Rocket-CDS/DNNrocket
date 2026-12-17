@@ -34,6 +34,10 @@
 		  <action>true</action>
 	  </command>
 	  <command>
+		  <cmd>rockettools_deleteprebuildexports</cmd>
+		  <action>true</action>
+	  </command>
+	  <command>
 		  <cmd>rockettools_importprebuild</cmd>
 		  <action>true</action>
 	  </command>

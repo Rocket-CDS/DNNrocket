@@ -21,6 +21,9 @@
                 <a class="w3-button w3-green simplisity_filedownload" s-cmd="rockettools_downloadprebuild" @SFields("dockey",Model.GetSetting("exportfilename"))>
                     @ButtonText(ButtonTypes.download) @ResourceKey("RocketTools.downloadprebuild")
                 </a>
+                <div class="w3-button w3-red simplisity_confirmclick" s-confirm="@ResourceKey("RocketTools.deleteprebuildconfirm")" s-cmd="rockettools_deleteprebuildexports" s-return="#toolsmodalcontainer">
+                    @ResourceKey("RocketTools.deleteprebuildexports")
+                </div>
             </div>
         }
 

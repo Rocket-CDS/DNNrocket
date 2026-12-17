@@ -7,105 +7,103 @@
 
 @AddProcessData("resourcepath", "/DesktopModules/DNNrocket/RocketTools/App_LocalResources/")
 
-<div id="sectiondata">
-
-    JobId: @Model.GetSettingInt("jobid")
-
-        <div id="simplisity-export-progress" class="w3-padding">
-            <div class="w3-modal-content w3-card-4 w3-display-middle w3-padding" style="width: 60%;">
-                <div class="w3-center">
-                    <h4>@ResourceKey("RocketTools.exportprogress")</h4>
-                    <p>@ResourceKey("RocketTools.pleasewait")</p>
-                </div>
-            </div>
+<div id="prebuild-export-progress" class="w3-panel w3-pale-blue w3-border w3-border-blue w3-round">
+    <h3>@ResourceKey("RocketTools.exportprogress")</h3>
+    <p>@ResourceKey("RocketTools.exportbackground")</p>
+    <p>JobId: @Model.GetSettingInt("jobid")</p>
+    <p id="prebuild-export-status">@ResourceKey("RocketTools.exportqueued")</p>
+    <span id="prebuild-export-queued" style="display:none">@ResourceKey("RocketTools.exportqueued")</span>
+    <span id="prebuild-export-running" style="display:none">@ResourceKey("RocketTools.exportrunning")</span>
+    <p class="w3-text-red" id="prebuild-export-error" role="alert" style="display:none"></p>
+    <span id="prebuild-export-retrying" style="display:none">@ResourceKey("RocketTools.exportretrying")</span>
+    <div id="prebuild-export-back" style="display:none">
+        <div class="w3-button w3-blue simplisity_click" s-cmd="rockettools_exportprebuildexe" s-return="#toolsmodalcontainer">
+            @ResourceKey("RocketTools.exportretry")
         </div>
+        <div class="w3-button w3-red simplisity_confirmclick" s-confirm="@ResourceKey("RocketTools.deleteprebuildconfirm")" s-cmd="rockettools_deleteprebuildexports" s-return="#toolsmodalcontainer">
+            @ResourceKey("RocketTools.deleteprebuildexports")
+        </div>
+    </div>
 </div>
-
-<style>
-    .simplisity_loader_inner2:before {
-        width: 50%;
-        height: 50%;
-        background: #d6d6d6;
-        border-radius: 100% 0 0 0;
-        position: absolute;
-        top: 0;
-        left: 0;
-        content: '';
-    }
-    .simplisity_loader_inner2:after {
-        background: white;
-        width: 75%;
-        height: 75%;
-        border-radius: 50%;
-        content: '';
-        margin: auto;
-        position: absolute;
-        top: 0;
-        left: 0;
-        bottom: 0;
-        right: 0;
-    }
-    @@keyframes load3 {
-        0% {
-            transform: rotate(0deg);
-        }
-        100% {
-            transform: rotate(360deg);
-        }
-    }
-</style>
-
-<div style="position: fixed; top: 0; left: 0; height: 100%; width: 100%; background: #fff; opacity: 80%; z-index: 9999; display: flex; justify-content: center; align-items: center;">
-    <div class="simplisity_loader_inner2" style="font-size: 10px; margin: 50px auto; text-indent: -9999em; width: 11em; height: 11em; border-radius: 50%; background: linear-gradient(to right, #d6d6d6 10%, rgba(214, 214, 214, 0) 42%); position: relative; animation: load3 1.4s infinite linear; transform: translateZ(0);"></div>
-</div>
-
-<div id="exportcompleted"></div>
 
 <script>
-$(document).ready(function () {
+    (function ($) {
+        var panel = document.getElementById('prebuild-export-progress');
+        var jobId = @Model.GetSettingInt("jobid");
+        var fields = JSON.stringify({ jobid: String(jobId) });
+        var stopped = false;
 
-    var maxAttempts = 60;
-    var attempts = 0;
-    var isChecking = false;
+        function request(command) {
+            var params = simplisity_sessionpost();
+            var systemKey = simplisity_getsystemkey(fields);
+            return $.ajax({
+                type: 'POST',
+                url: '/Desktopmodules/dnnrocket/api/rocket/action?cmd=' + encodeURIComponent(command) + '&systemkey=' + encodeURIComponent(systemKey),
+                cache: false,
+                timeout: 30000,
+                data: {
+                    inputjson: encodeURIComponent(simplisity_ConvertFormToJSON('', '', fields, params)),
+                    paramjson: encodeURIComponent(simplisity_ConvertParamToJSON(fields, params)),
+                    simplisity_cmd: command
+                }
+            });
+        }
 
-    var checkInterval = setInterval(function () {
-        var status = $('#exportcompleted').text().trim();
-        console.log('Export status:', status, 'Attempt:', attempts, 'isChecking:', isChecking);
-        
-        if (status != '') {
-            clearInterval(checkInterval);
-            if (status === 'true') {
-                onExportComplete();
+        function isActive() {
+            return !stopped && document.documentElement.contains(panel);
+        }
+
+        function showError(message, retrying) {
+            $(panel).find('#prebuild-export-error').text(message).show();
+            $(panel).find('#prebuild-export-back').toggle(!retrying);
+        }
+
+        function scheduleCheck() {
+            if (isActive()) {
+                window.setTimeout(checkStatus, 5000);
             }
-            return;
         }
-        
-        if (attempts >= maxAttempts) {
-            clearInterval(checkInterval);
-            alert('Export timeout - please check the logs');
-            return;
+
+        function checkStatus() {
+            if (!isActive()) {
+                return;
+            }
+
+            request('rockettools_checkexportstatus').done(function (data) {
+                if (!isActive()) {
+                    return;
+                }
+                var status = String(data).trim();
+                if (status === 'true') {
+                    request('rockettools_exportprebuildcomplete').done(function (html) {
+                        if (isActive()) {
+                            stopped = true;
+                            $('#toolsmodalcontainer').html(html).trigger('change');
+                        }
+                    }).fail(function () {
+                        if (isActive()) {
+                            showError($(panel).find('#prebuild-export-retrying').text(), true);
+                            scheduleCheck();
+                        }
+                    });
+                } else if (status === '' || status === 'queued' || status === 'running') {
+                    if (status !== '') {
+                        $(panel).find('#prebuild-export-status').text($(panel).find('#prebuild-export-' + status).text());
+                    }
+                    $(panel).find('#prebuild-export-error').hide();
+                    scheduleCheck();
+                } else {
+                    stopped = true;
+                    showError(status, false);
+                }
+            }).fail(function () {
+                if (isActive()) {
+                    showError($(panel).find('#prebuild-export-retrying').text(), true);
+                    scheduleCheck();
+                }
+            });
         }
-        
-        if (!isChecking) {
-            attempts++;
-            checkExportStatus();
-        }
-    }, 5000);
-  
-    // Initial check
-    checkExportStatus();
-});
 
-function ischeckingfalse() {
-    isChecking = false;
-}
-function checkExportStatus() {
-    isChecking = true;
-    $('#exportcompleted').getSimplisity('/Desktopmodules/dnnrocket/api/rocket/action', 'rockettools_checkexportstatus', '{"jobid":"@Model.GetSettingInt("jobid")"}','ischeckingfalse');
-}
-
-function onExportComplete() {
-    $('#toolsmodalcontainer').getSimplisity('/Desktopmodules/dnnrocket/api/rocket/action', 'rockettools_exportprebuildcomplete', '{"jobid":"@Model.GetSettingInt("jobid")"}','');
-}
-
+        checkStatus();
+    }(jQuery));
 </script>

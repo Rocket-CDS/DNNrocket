@@ -30,180 +30,127 @@ namespace RocketTools.API
 
 
         #region "Export"
-        public string ExportPreBuild()
+        public string ExportPreBuild(bool showLatestFailure = true)
         {
-            var exportZipMapPath = PortalUtils.TempDirectoryMapPath() + "\\PreBuilds";
-            if (Directory.Exists(exportZipMapPath))
+            if (!UserUtils.IsAdministrator()) return "Must be Administrator.";
+            var job = PrebuildExportJobs.GetActive(_portalId);
+            if (job == null && showLatestFailure)
             {
-                foreach (var f in Directory.GetFiles(exportZipMapPath))
+                var latest = PrebuildExportJobs.GetLatest(_portalId);
+                if (latest != null && PrebuildExportStatus.RediscoverLatest(latest.State)) job = latest;
+            }
+            if (job != null)
+            {
+                _passSettings["jobid"] = job.Id.ToString();
+                return ExportPreBuildProcess();
+            }
+            var completed = PrebuildExportJobs.GetLatestCompleted(_portalId);
+            if (completed != null && File.Exists(PrebuildExportJobs.ArchivePath(completed)))
+                _passSettings["exportfilename"] = completed.FileName;
+            else
+            {
+                var directory = Path.Combine(PortalUtils.TempDirectoryMapPath(_portalId), "PreBuilds");
+                if (Directory.Exists(directory))
                 {
-                    _passSettings.Add("exportfilename", Path.GetFileName(f));
+                    var previous = new DirectoryInfo(directory).GetFiles("DNN_Prebuild_*")
+                        .Where(f => PrebuildArchiveStore.IsArchiveName(f.Name))
+                        .OrderByDescending(f => f.LastWriteTimeUtc).FirstOrDefault();
+                    if (previous != null) _passSettings["exportfilename"] = previous.Name;
                 }
             }
-
             var razorTempl = _appThemeTools.GetTemplate("prebuildexport.cshtml");
             var pr = RenderRazorUtils.RazorProcessData(razorTempl, null, _dataObjects, _passSettings, _sessionParams, true);
-            if (!pr.IsValid) return pr.ErrorMsg;
-            return pr.RenderedText;
+            return pr.IsValid ? pr.RenderedText : pr.ErrorMsg;
+        }
+        public string DeletePreBuildExports()
+        {
+            if (!UserUtils.IsAdministrator()) return "Must be Administrator.";
+            try
+            {
+                if (!SchedulerUtils.WithApplicationLock("RocketPrebuildWorker", delegate
+                {
+                    var active = PrebuildExportJobs.GetActive(_portalId);
+                    if (active != null && active.State >= 0)
+                        throw new InvalidOperationException("Cannot delete prebuild exports while an export is in progress.");
+                    var directory = Path.Combine(PortalUtils.TempDirectoryMapPath(_portalId), "PreBuilds");
+                    PrebuildArchiveStore.DeleteArchives(directory);
+                }))
+                    throw new InvalidOperationException("A prebuild export is being processed. Please try again later.");
+                return ExportPreBuild(false);
+            }
+            catch (Exception ex)
+            {
+                LogUtils.LogException(ex);
+                return "ERROR: " + ex.Message;
+            }
         }
         public string ExportPreBuildComplete()
         {
-            var jobId = _paramInfo.GetXmlPropertyInt("genxml/hidden/jobid");
-            var helper = new DnnSiteExportImportHelper();
-            var job = helper.GetJobStatus(jobId);
-            if (job == null) return "ERROR: Job not found " + jobId;
-
-            var exportDataFolder = DNNrocketUtils.MapPath("/App_Data/ExportImport/" + job.Directory);
-            var exportZipMapPath = PortalUtils.TempDirectoryMapPath() + "\\PreBuilds";
-            if (!Directory.Exists(exportZipMapPath)) Directory.CreateDirectory(exportZipMapPath);
-            foreach (var f in Directory.GetFiles(exportZipMapPath))
-            {
-                try
-                {
-                    File.Delete(f);
-                }
-                catch (Exception)
-                {
-                    // ignore
-                }
-            }
-            exportZipMapPath += "\\DNN_Prebuild_" + GeneralUtils.SanitizeFileName(_portalData.Name.Trim().Replace(".", "_").Replace(" ", "_"));
-
-            if (File.Exists(exportZipMapPath)) File.Delete(exportZipMapPath);
-            if (Directory.Exists(exportDataFolder))
-            {
-                ZipFile.CreateFromDirectory(exportDataFolder, exportZipMapPath);
-                Directory.Delete(exportDataFolder, true);
-                _passSettings.Add("exportprebuild", "true");
-                _passSettings.Add("exportfilename", Path.GetFileName(exportZipMapPath));
-            }
-
+            if (!UserUtils.IsAdministrator()) return "Must be Administrator.";
+            var job = PrebuildExportJobs.Get(_portalId, _paramInfo.GetXmlPropertyInt("genxml/hidden/jobid"));
+            if (job == null || job.State != 4 || !File.Exists(PrebuildExportJobs.ArchivePath(job)))
+                return "ERROR: Export is not complete.";
+            _passSettings["exportprebuild"] = "true";
+            _passSettings["exportfilename"] = job.FileName;
             var razorTempl = _appThemeTools.GetTemplate("prebuildexportcomplete.cshtml");
             var pr = RenderRazorUtils.RazorProcessData(razorTempl, null, _dataObjects, _passSettings, _sessionParams, true);
-            if (!pr.IsValid) return pr.ErrorMsg;
-            return pr.RenderedText;
+            return pr.IsValid ? pr.RenderedText : pr.ErrorMsg;
         }
         public string ExportPreBuildProcess()
         {
+            if (!UserUtils.IsAdministrator()) return "Must be Administrator.";
             var razorTempl = _appThemeTools.GetTemplate("prebuildexportprocess.cshtml");
             var pr = RenderRazorUtils.RazorProcessData(razorTempl, null, _dataObjects, _passSettings, _sessionParams, true);
-            if (!pr.IsValid) return pr.ErrorMsg;
-            return pr.RenderedText;
+            return pr.IsValid ? pr.RenderedText : pr.ErrorMsg;
         }
         public string ExportPreBuildExe()
         {
+            if (!UserUtils.IsAdministrator()) return "Must be Administrator.";
             try
             {
-                if (!UserUtils.IsAdministrator()) return "Must be Administrator.";
-
-                RemoveWorkflowFromPortal();
-
-                ClearPendingPrebuildExportJobs(_portalData.PortalId);
-
-                // Start the export but DON'T wait.
-                var helper = new DnnSiteExportImportHelper();
-                var jobId = helper.ExportWebsite(_portalData.PortalId, UserUtils.GetCurrentUserId(), "Rocket PreBuild Export", "Full website backup");
-
-                var entitiesController = EntitiesController.Instance;
-                var job = entitiesController.GetJobById(jobId);
+                var job = PrebuildExportJobs.GetActive(_portalId);
                 if (job == null)
                 {
-                    return "ERROR: No Export JobId found";
+                    PrebuildExportScheduler.EnsureInstalled();
+                    job = PrebuildExportJobs.Enqueue(_portalId, UserUtils.GetCurrentUserId());
                 }
-
-                // IMPORTANT:
-                // Do NOT call ExportExtraData here. The scheduler export is async and job.Directory can be stale at this point.
-
-                _passSettings.Add("exportstarted", "true");
-                _passSettings.Add("jobid", jobId.ToString());
-
+                _passSettings["exportstarted"] = "true";
+                _passSettings["jobid"] = job.Id.ToString();
                 return ExportPreBuildProcess();
             }
             catch (Exception ex)
             {
                 LogUtils.LogException(ex);
-                return ex.ToString();
+                return "ERROR: " + ex.Message;
             }
         }
         public string CheckExportStatus()
         {
+            if (!UserUtils.IsAdministrator()) return "false: Must be Administrator.";
             try
             {
-                var jobId = _paramInfo.GetXmlPropertyInt("genxml/hidden/jobid");
-                var helper = new DnnSiteExportImportHelper();
-                var job = helper.GetJobStatus(jobId);
-                if (job == null)
+                var job = PrebuildExportJobs.Get(_portalId, _paramInfo.GetXmlPropertyInt("genxml/hidden/jobid"));
+                if (job == null) return "false: Job not found.";
+                if (job.State >= 0 && job.State <= 3)
                 {
-                    return "ERROR|Job not found";
+                    var schedulerError = PrebuildExportScheduler.AvailabilityError();
+                    if (schedulerError != null) return "false: " + schedulerError;
                 }
-
-                var statusString = job.JobStatus.ToString();
-
-                if (statusString == "Successful")
-                {
-                    var exportDirectory = DNNrocketUtils.MapPath("/App_Data/ExportImport/" + job.Directory);
-                    var rocketSettingsFile = Path.Combine(exportDirectory, "RocketSettings.xml");
-
-                    // Run extra export only after DNN export is complete, and only if not already done.
-                    if (Directory.Exists(exportDirectory) && !File.Exists(rocketSettingsFile))
-                    {
-                        ExportExtraData(_portalData.PortalId, job.Directory);
-                    }
-
-                    // Return true only when RocketSettings.xml exists.
-                    if (File.Exists(rocketSettingsFile))
-                    {
-                        return "true";
-                    }
-
-                    // Keep polling until extra export creates RocketSettings.xml.
-                    return "";
-                }
-
-                if (statusString == "Failed")
-                {
-                    return "false: " + statusString;
-                }
-
-                return "";
+                return PrebuildExportStatus.Format(job.State, job.Error,
+                    job.State == 4 && File.Exists(PrebuildExportJobs.ArchivePath(job)));
             }
             catch (Exception ex)
             {
                 LogUtils.LogException(ex);
-                return "false: " + ex.ToString();
+                return "false: " + ex.Message;
             }
         }
-        private void ClearPendingPrebuildExportJobs(int portalId)
-        {
-            try
-            {
-                var objCtrl = new DNNrocketController();
-
-                // Keep history; remove only queued/running export jobs for this portal.
-                // JobType 0 = Site Export (based on your table data)
-                // JobStatus 0/1 = Submitted/InProgress
-                var sql = @"
-            delete from {databaseOwner}[{objectQualifier}ExportImportJobs]
-            where PortalId = " + portalId + @"
-              and JobType = 0
-              and JobStatus in (0,1)
-              and Name = 'Rocket PreBuild Export'";
-
-                objCtrl.ExecSql(sql);
-
-                LogUtils.LogSystem("Cleared pending Rocket PreBuild export jobs for portal " + portalId) ;
-            }
-            catch (Exception ex)
-            {
-                LogUtils.LogException(ex);
-            }
-        }
-        public SimplisityRecord ExportExtraData(int portalId, string exportImportJobDirectory)
+        public static SimplisityRecord ExportExtraData(int portalId, int userId, string exportImportJobDirectory)
         {
             var extraExportSettings = new SimplisityRecord();
 
             // Export HomeTab
-            var homeTabId = PortalUtils.GetCurrentPortalSettings().HomeTabId;
+            var homeTabId = PortalUtils.GetPortalSettings(portalId).HomeTabId;
             if (homeTabId > 0)
             {
                 var homeTabInfo = DNNrocketUtils.GetTabInfo(portalId, homeTabId, true);
@@ -251,20 +198,9 @@ namespace RocketTools.API
                 extraExportSettings.AddRecordListItem("tabpath", at);
             }
 
-            // pause until export folder is available, timeout after 60 seconds
             var exportDirectory = DNNrocketUtils.MapPath("/App_Data/ExportImport/" + exportImportJobDirectory);
-            var timeout = TimeSpan.FromSeconds(60);
-            var pollInterval = TimeSpan.FromMilliseconds(1000);
-            var startTime = DateTime.Now;
-            while (!Directory.Exists(exportDirectory))
-            {
-                if (DateTime.Now - startTime > timeout)
-                {
-                    LogUtils.LogSystem($"Timeout waiting for export directory: {exportDirectory}");
-                    break;
-                }
-                Thread.Sleep(pollInterval);
-            }
+            if (!Directory.Exists(exportDirectory))
+                throw new DirectoryNotFoundException("DNN export directory not found: " + exportDirectory);
 
             // Export Directory systems.
             var systemListData = new SystemLimpetList();
@@ -272,93 +208,28 @@ namespace RocketTools.API
             {
                 if (systemData.Exists && systemData.BaseSystemKey.ToLower() == "rocketdirectoryapi")
                 {
-                    foreach (var rocketInterface in systemData.ProviderList)
+                    if (!DirectoryPrebuildExport.HasSupportedProvider(systemData.ProviderList, systemData.SystemKey))
                     {
-                        if (rocketInterface.IsProvider("exportmodule"))
-                        {
-                            if (rocketInterface.Exists)
-                            {
-                                var postInfo = new SimplisityInfo();
-                                var paramInfo = new SimplisityInfo();
-                                try
-                                {
-                                    var exportZipMapPath = "";
-                                    paramInfo.SetXmlPropertyInt("genxml/hidden/portalid", portalId);
-                                    paramInfo.SetXmlProperty("genxml/hidden/systemkey", systemData.SystemKey);
-
-                                    var returnDictionary = DNNrocketUtils.GetProviderReturn("rocketdirectoryapi_exportdata", systemData.SystemInfo, rocketInterface, postInfo, paramInfo, "", "");
-                                    if (returnDictionary.ContainsKey("outputhtml")) exportZipMapPath = (string)returnDictionary["outputhtml"];
-
-                                    if (!string.IsNullOrEmpty(exportZipMapPath) && File.Exists(exportZipMapPath))
-                                    {
-                                        // Create a temporary folder for extraction
-                                        var tempExtractFolder = Path.Combine(PortalUtils.TempDirectoryMapPath(), "rocketdirectoryapi_exportdata");
-                                        if (Directory.Exists(tempExtractFolder)) Directory.Delete(tempExtractFolder, true);
-                                        Directory.CreateDirectory(tempExtractFolder);
-
-                                        try
-                                        {
-                                            // Extract the zip file to temp folder
-                                            ZipFile.ExtractToDirectory(exportZipMapPath, tempExtractFolder);
-
-                                            // Copy all files from temp folder to export directory
-                                            foreach (var file in Directory.GetFiles(tempExtractFolder, "*.*", SearchOption.AllDirectories))
-                                            {
-                                                var relativePath = file.Substring(tempExtractFolder.Length + 1);
-                                                var targetFile = Path.Combine(exportDirectory, relativePath);
-
-                                                // Create subdirectories if needed
-                                                var targetDir = Path.GetDirectoryName(targetFile);
-                                                if (!Directory.Exists(targetDir))
-                                                {
-                                                    Directory.CreateDirectory(targetDir);
-                                                }
-
-                                                // Copy the file
-                                                File.Copy(file, targetFile, true);
-                                            }
-                                        }
-                                        finally
-                                        {
-                                            // Clean up temp folder
-                                            if (Directory.Exists(tempExtractFolder))
-                                            {
-                                                try
-                                                {
-                                                    Directory.Delete(tempExtractFolder, true);
-                                                }
-                                                catch (Exception cleanupEx)
-                                                {
-                                                    // Log but don't fail if cleanup fails
-                                                    LogUtils.LogException(cleanupEx);
-                                                }
-                                            }
-                                        }
-                                    }
-                                    // Do TabPath (Directory Systems)
-                                    var detailTabIdSQL = "select XMLData.value('(genxml/detailpage)[1]','nvarchar(max)') from {databaseOwner}[{objectQualifier}RocketDirectoryAPI] where portalid = " + portalId + " and TypeCode = '" + systemData.SystemKey + "PortalCatalog'";
-                                    var detailTabId = objCtrl.ExecSql(detailTabIdSQL);
-                                    if (GeneralUtils.IsNumeric(detailTabId))
-                                    {
-                                        var detailTabInfo = DNNrocketUtils.GetTabInfo(portalId, Convert.ToInt32(detailTabId), true);
-                                        if (detailTabInfo != null) extraExportSettings.SetXmlProperty("genxml/" + systemData.SystemKey + "/detailtabpath", detailTabInfo.TabPath);
-                                    }
-                                    var listTabIdSQL = "select XMLData.value('(genxml/listpage)[1]','nvarchar(max)') from {databaseOwner}[{objectQualifier}RocketDirectoryAPI] where portalid = " + portalId + " and TypeCode = '" + systemData.SystemKey + "PortalCatalog'";
-                                    var listTabId = objCtrl.ExecSql(listTabIdSQL);
-                                    if (GeneralUtils.IsNumeric(listTabId))
-                                    {
-                                        var listTabInfo = DNNrocketUtils.GetTabInfo(portalId, Convert.ToInt32(listTabId), true);
-                                        if (listTabInfo != null) extraExportSettings.SetXmlProperty("genxml/" + systemData.SystemKey + "/listtabpath", listTabInfo.TabPath);
-                                    }
-                                }
-                                catch (Exception ex)
-                                {
-                                    LogUtils.LogException(ex);
-                                }
-                            }
-                        }
+                        LogUtils.LogSystem("Skipping supplemental directory export for " + systemData.SystemKey + ": no export provider is configured.");
+                        continue;
                     }
 
+                    DirectoryPrebuildExport.Export(portalId, systemData.SystemKey, exportDirectory);
+                    // Do TabPath (Directory Systems)
+                    var detailTabIdSQL = "select XMLData.value('(genxml/detailpage)[1]','nvarchar(max)') from {databaseOwner}[{objectQualifier}RocketDirectoryAPI] where portalid = " + portalId + " and TypeCode = '" + systemData.SystemKey + "PortalCatalog'";
+                    var detailTabId = objCtrl.ExecSql(detailTabIdSQL);
+                    if (GeneralUtils.IsNumeric(detailTabId))
+                    {
+                        var detailTabInfo = DNNrocketUtils.GetTabInfo(portalId, Convert.ToInt32(detailTabId), true);
+                        if (detailTabInfo != null) extraExportSettings.SetXmlProperty("genxml/" + systemData.SystemKey + "/detailtabpath", detailTabInfo.TabPath);
+                    }
+                    var listTabIdSQL = "select XMLData.value('(genxml/listpage)[1]','nvarchar(max)') from {databaseOwner}[{objectQualifier}RocketDirectoryAPI] where portalid = " + portalId + " and TypeCode = '" + systemData.SystemKey + "PortalCatalog'";
+                    var listTabId = objCtrl.ExecSql(listTabIdSQL);
+                    if (GeneralUtils.IsNumeric(listTabId))
+                    {
+                        var listTabInfo = DNNrocketUtils.GetTabInfo(portalId, Convert.ToInt32(listTabId), true);
+                        if (listTabInfo != null) extraExportSettings.SetXmlProperty("genxml/" + systemData.SystemKey + "/listtabpath", listTabInfo.TabPath);
+                    }
                 }
 
             }
@@ -366,19 +237,13 @@ namespace RocketTools.API
             var fName = DNNrocketUtils.MapPath("/App_Data/ExportImport/" + exportImportJobDirectory + "/RocketSettings.xml");
             extraExportSettings.XMLDoc.Save(fName);
 
-            // FIX 3: Verify the file was actually written rather than a blind sleep.
-            var writeTimeout = DateTime.Now.AddSeconds(10);
-            while (!File.Exists(fName) && DateTime.Now < writeTimeout)
-            {
-                Thread.Sleep(500);
-            }
-
             return extraExportSettings;
         }
         public Dictionary<string, object> DownloadPrebuild()
         {
             var docKey = GeneralUtils.DeCode(_paramInfo.GetXmlProperty("genxml/urlparams/dockey"));
-            var exportZipMapPath = PortalUtils.TempDirectoryMapPath() + "\\PreBuilds";
+            var exportZipMapPath = PortalUtils.TempDirectoryMapPath(_portalId) + "\\PreBuilds";
+            docKey = Path.GetFileName(docKey);
             var rtnDic = new Dictionary<string, object>();
             rtnDic.Add("filenamepath", exportZipMapPath + "\\" + docKey);
             rtnDic.Add("downloadname", docKey + ".zip");
@@ -801,7 +666,19 @@ namespace RocketTools.API
 
             try
             {
-                var portalId = _portalData.PortalId;
+                RemoveWorkflowFromPortal(_portalData.PortalId);
+                return "Workflow removed successfully";
+            }
+            catch (Exception ex)
+            {
+                LogUtils.LogException(ex);
+                return "ERROR: " + ex.Message;
+            }
+        }
+
+        public static void RemoveWorkflowFromPortal(int portalId)
+        {
+                var _objCtrl = new DNNrocketController();
 
                 // 1. Remove workflow state from all Tabs (set StateID to -1) - only if column exists
                 var checkStateIdColumn = @"SELECT COUNT(*) 
@@ -885,13 +762,6 @@ namespace RocketTools.API
                 _objCtrl.ExecSql(sql7);
 
                 LogUtils.LogSystem("Workflow removed successfully for portal " + portalId);
-                return "Workflow removed successfully";
-            }
-            catch (Exception ex)
-            {
-                LogUtils.LogException(ex);
-                return "ERROR: " + ex.Message;
-            }
         }
         public string SaveWebConfig()
         {

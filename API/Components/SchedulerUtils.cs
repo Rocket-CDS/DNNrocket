@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using DotNetNuke.Common.Utilities;
@@ -20,6 +20,36 @@ namespace DNNrocketAPI.Components
 {
     public static class SchedulerUtils
     {
+
+        // A SQL session lock serializes scheduler workers across web-farm nodes and releases on process exit.
+        public static bool WithApplicationLock(string resource, Action action)
+        {
+            var provider = new DNNrocketAPI.SqlDataProvider();
+            using (var connection = new System.Data.SqlClient.SqlConnection(provider.ConnectionString))
+            {
+                connection.Open();
+                using (var command = connection.CreateCommand())
+                {
+                    command.CommandText = "DECLARE @result int; EXEC @result = sp_getapplock @Resource=@resource, @LockMode='Exclusive', @LockOwner='Session', @LockTimeout=0; SELECT @result";
+                    command.Parameters.AddWithValue("@resource", resource);
+                    if (Convert.ToInt32(command.ExecuteScalar()) < 0) return false;
+                }
+                try
+                {
+                    action();
+                }
+                finally
+                {
+                    using (var command = connection.CreateCommand())
+                    {
+                        command.CommandText = "EXEC sp_releaseapplock @Resource=@resource, @LockOwner='Session'";
+                        command.Parameters.AddWithValue("@resource", resource);
+                        command.ExecuteNonQuery();
+                    }
+                }
+                return true;
+            }
+        }
 
         public static void SchedulerInstall()
         {
