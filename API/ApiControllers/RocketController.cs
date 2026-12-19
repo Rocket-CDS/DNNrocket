@@ -411,7 +411,22 @@ namespace DNNrocketAPI.ApiControllers
                         break;
                     case "login_doregister":
                         strOut = UserUtils.RegisterUser(postInfo, DNNrocketUtils.GetCurrentCulture());
-                        if (strOut == "") UserUtils.DoLogin(postInfo, paramInfo);
+                        if (strOut == "")
+                        {
+                            var registrationType = PortalUtils.GetUserRegistration(PortalUtils.GetPortalId());
+                            if (registrationType == (int)DotNetNuke.Common.Globals.PortalRegistrationType.PublicRegistration)
+                            {
+                                UserUtils.DoLogin(postInfo, paramInfo);
+                            }
+                            else if (registrationType == (int)DotNetNuke.Common.Globals.PortalRegistrationType.PrivateRegistration)
+                            {
+                                strOut = DNNrocketUtils.GetResourceString("/App_GlobalResources", "SharedResources.PrivateConfirmationMessage");
+                            }
+                            else
+                            {
+                                strOut = DNNrocketUtils.GetResourceString("/App_GlobalResources", "SharedResources.VerifiedMembership");
+                            }
+                        }
                         break;
                     case "getsidemenu":
                         strOut = GetSideMenu(paramInfo, systemkey);

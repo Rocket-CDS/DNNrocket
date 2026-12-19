@@ -538,7 +538,16 @@ namespace DNNrocketAPI.Components
 
         public static string RegisterUser(SimplisityInfo sInfo, string currentCulture = "")
         {
-            //TODO: IMPORTANT check security for this. (dcl)
+            var portalId = PortalUtils.GetPortalId();
+            var portal = PortalController.Instance.GetPortal(portalId);
+            if (portal == null ||
+                (portal.UserRegistration != (int)Globals.PortalRegistrationType.PrivateRegistration &&
+                 portal.UserRegistration != (int)Globals.PortalRegistrationType.PublicRegistration &&
+                 portal.UserRegistration != (int)Globals.PortalRegistrationType.VerifiedRegistration))
+            {
+                LogUtils.LogSystem("RegisterUser rejected: registration is disabled or invalid for portal " + portalId);
+                return GetUserCreateStatus(UserCreateStatus.UserRejected);
+            }
 
             if (currentCulture == "") currentCulture = "en-US";
 
@@ -548,8 +557,7 @@ namespace DNNrocketAPI.Components
             var useremail = sInfo.GetXmlProperty("genxml/text/email");
             var password = sInfo.GetXmlProperty("genxml/hidden/password");
             var confirmpassword = sInfo.GetXmlProperty("genxml/hidden/confirmpassword");
-            var approved = sInfo.GetXmlPropertyBool("genxml/checkbox/autorize");
-            if (sInfo.GetXmlProperty("genxml/checkbox/autorize") == "") approved = true;
+            var approved = portal.UserRegistration == (int)Globals.PortalRegistrationType.PublicRegistration;
             var randompassword = sInfo.GetXmlPropertyBool("genxml/checkbox/randompassword");
             if (randompassword)
             {
@@ -562,7 +570,7 @@ namespace DNNrocketAPI.Components
             UserInfo objUser;
             objUser = new UserInfo
             {
-                PortalID = PortalUtils.GetPortalId(),
+                PortalID = portalId,
                 UserID = Null.NullInteger,
                 Username = username,
                 Email = useremail,
@@ -573,7 +581,8 @@ namespace DNNrocketAPI.Components
             objUser.Membership.Password = password;
             objUser.Membership.PasswordConfirm = confirmpassword;
             objUser.Membership.Approved = approved;
-            var registerstatus = UserController.CreateUser(ref objUser);
+            objUser.Profile.PreferredLocale = currentCulture;
+            var registerstatus = UserController.CreateUser(ref objUser, true);
 
             return GetUserCreateStatus(registerstatus);
         }
