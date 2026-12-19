@@ -422,7 +422,7 @@ namespace Simplisity
             var dataAttribs = "data-contact='" + Convert.ToBase64String(Encoding.UTF8.GetBytes(email)) + "'";
             if (string.IsNullOrEmpty(visibleText))
             {
-                onload = $"<img src onerror='this.outerHTML = atob(\"{Convert.ToBase64String(Encoding.UTF8.GetBytes(email))}\")'>"; //nice hack to mimic an onload event
+                onload = $"<img alt='contact' src onerror='this.outerHTML = atob(\"{Convert.ToBase64String(Encoding.UTF8.GetBytes(email))}\")'>"; //nice hack to mimic an onload event
             }
             var onfocus = "this.href='mailto:'+atob(this.dataset.contact)";
             if (!string.IsNullOrEmpty(subject))
