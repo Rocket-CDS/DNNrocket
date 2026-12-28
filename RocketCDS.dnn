@@ -80,8 +80,8 @@
 			  <files>
 				  <basePath>bin</basePath>
 				  <file>
-					  <name>RazorEngine.dll</name>
-					  <sourceFileName>RazorEngine.dll</sourceFileName>
+					  <name>RocketRazorEngine.dll</name>
+					  <sourceFileName>RocketRazorEngine.dll</sourceFileName>
 				  </file>
 				  <file>
 					  <name>System.Reflection.Metadata.dll</name>

@@ -1,4 +1,4 @@
-<root>
+﻿<root>
 	<version>1.0.0</version>
   <websitedestrelpath>\DesktopModules\DNNrocket\RocketEndInstall</websitedestrelpath>
   <websitedestbinrelpath>\bin</websitedestbinrelpath>
@@ -29,7 +29,7 @@
 	<assembly>
 		<value>\_external\Magick.NET.Core.dll</value>
 		<value>\_external\Magick.NET-Q8-AnyCPU.dll</value>
-		<value>..\..\DNNrocket\API\_external\RazorEngine.dll</value>
+		<value>\_external\RocketRazorEngine.dll</value>
 		<value>\_external\ThoughtWorks.QRCode.dll</value>
 		<value>\_external\Magick.Native-Q8-x64.dll</value>
 	</assembly>

@@ -1487,8 +1487,8 @@
 						</assembly>
 						<assembly>
 							<path>bin</path>
-							<name>RazorEngine.dll</name>
-							<sourceFileName>RazorEngine.dll</sourceFileName>
+							<name>RocketRazorEngine.dll</name>
+							<sourceFileName>RocketRazorEngine.dll</sourceFileName>
 						</assembly>
 						<assembly>
 							<path>bin</path>

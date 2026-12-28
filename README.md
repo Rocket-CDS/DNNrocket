@@ -2,8 +2,8 @@
 
 ## Dependencies
 
-##### RazorEngine.dll & System.Drawing.Common.dll
-- Use NuGet to link RazorEngine to RocketAPI.  
+##### RocketRazorEngine.dll & System.Drawing.Common.dll
+- RocketRazorEngine.dll is referenced from RocketEndInstall\_external by RocketAPI and related projects.
 - System.Drawing.Common.dll, required. .Net core does not support drawing yet.  This must be copied local from the reference properties, so the release build can put it in the install zip.
 
 

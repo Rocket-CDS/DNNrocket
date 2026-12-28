@@ -170,7 +170,7 @@
 
 		<value>\RocketEndInstall\_external\Magick.NET.Core.dll</value>
 		<value>\RocketEndInstall\_external\Magick.NET-Q8-AnyCPU.dll</value>
-		<value>\RocketEndInstall\_external\RazorEngine.dll</value>
+		<value>\RocketEndInstall\_external\RocketRazorEngine.dll</value>
 		<value>\RocketEndInstall\_external\System.Reflection.Metadata.dll</value>
 		<value>\RocketEndInstall\_external\Microsoft.AspNetCore.Razor.dll</value>
 		<value>\RocketEndInstall\_external\Microsoft.CodeAnalysis.CSharp.dll</value>
