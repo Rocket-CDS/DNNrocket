@@ -19,7 +19,7 @@
       </license>
 		<releaseNotes>
 			DNNrocket is a DNN wrapper framework that extends DNN and is designed to build eco-friendly websites and help migration to .NetCore
-			# DNNrocket v1.10.0
+			# DNNrocket
 		</releaseNotes>
       <dependencies>
       </dependencies>
@@ -33,6 +33,7 @@
 							  <node path="/configuration/system.webServer/modules" action="update" key="name" collision="overwrite">
 								  <add name="HttpModuleRocket" type="DNNrocketAPI.Components.HttpModuleRocket, DNNrocketAPI" preCondition="managedHandler" />
 							  </node>
+							  <node path="/configuration/runtime/ab:assemblyBinding/ab:dependentAssembly[ab:assemblyIdentity[@name='RazorEngine' and @publicKeyToken='9ee697374c7e744a']]/ab:bindingRedirect" action="remove" nameSpace="urn:schemas-microsoft-com:asm.v1" nameSpacePrefix="ab" />
 						  </nodes>
 					  </configuration>
 				  </install>
@@ -114,7 +115,7 @@
   
 		  <component type="Assembly">
 			<assemblies>
-
+		
 				<assembly>
 				  <path>bin</path>
 				  <name>System.Drawing.Common.dll</name>
