@@ -74,7 +74,36 @@
             </script>
           </scripts>
         </component>
-        <component type="ResourceFile">
+
+
+		  <component type="File">
+			  <files>
+				  <basePath>bin</basePath>
+				  <file>
+					  <name>RazorEngine.dll</name>
+					  <sourceFileName>RazorEngine.dll</sourceFileName>
+				  </file>
+				  <file>
+					  <name>System.Reflection.Metadata.dll</name>
+					  <sourceFileName>System.Reflection.Metadata.dll</sourceFileName>
+				  </file>
+				  <file>
+					  <name>Microsoft.AspNetCore.Razor.dll</name>
+					  <sourceFileName>Microsoft.AspNetCore.Razor.dll</sourceFileName>
+				  </file>
+				  <file>
+					  <name>Microsoft.CodeAnalysis.CSharp.dll</name>
+					  <sourceFileName>Microsoft.CodeAnalysis.CSharp.dll</sourceFileName>
+				  </file>
+				  <file>
+					  <name>Microsoft.CodeAnalysis.dll</name>
+					  <sourceFileName>Microsoft.CodeAnalysis.dll</sourceFileName>
+				  </file>
+			  </files>
+		  </component>
+
+
+		  <component type="ResourceFile">
 			<resourceFiles>
 				<basePath>DesktopModules\DNNrocket</basePath>
 				<resourceFile>
