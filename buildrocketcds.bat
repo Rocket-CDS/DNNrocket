@@ -1,4 +1,4 @@
-@echo off
+﻿@echo off
 setlocal EnableExtensions
 
 set "ROOT=%~dp0"
@@ -39,21 +39,21 @@ if errorlevel 1 goto :pack_failed
 echo ---- Packaging OK: %PACKNAME%
 echo.
 
-set "PACKNAME=RocketCDSrazor.dnnpack"
-if not exist "%ROOT%RocketCDSrazor.dnnpack" goto :pack_file_missing
-echo ---- Packaging: %PACKNAME%
-"%PACKAGER%" "%ROOT%RocketCDSrazor.dnnpack"
-if errorlevel 1 goto :pack_failed
-echo ---- Packaging OK: %PACKNAME%
-echo.
+rem set "PACKNAME=RocketCDSrazor.dnnpack"
+rem if not exist "%ROOT%RocketCDSrazor.dnnpack" goto :pack_file_missing
+rem echo ---- Packaging: %PACKNAME%
+rem "%PACKAGER%" "%ROOT%RocketCDSrazor.dnnpack"
+rem if errorlevel 1 goto :pack_failed
+rem echo ---- Packaging OK: %PACKNAME%
+rem echo.
 
-set "PACKNAME=RocketCDSrazorupgrade.dnnpack"
-if not exist "%ROOT%RocketCDSrazorupgrade.dnnpack" goto :pack_file_missing
-echo ---- Packaging: %PACKNAME%
-"%PACKAGER%" "%ROOT%RocketCDSrazorupgrade.dnnpack"
-if errorlevel 1 goto :pack_failed
-echo ---- Packaging OK: %PACKNAME%
-echo.
+rem set "PACKNAME=RocketCDSrazorupgrade.dnnpack"
+rem if not exist "%ROOT%RocketCDSrazorupgrade.dnnpack" goto :pack_file_missing
+rem echo ---- Packaging: %PACKNAME%
+rem "%PACKAGER%" "%ROOT%RocketCDSrazorupgrade.dnnpack"
+rem if errorlevel 1 goto :pack_failed
+rem echo ---- Packaging OK: %PACKNAME%
+rem echo.
 
 echo.
 echo ============================================================
