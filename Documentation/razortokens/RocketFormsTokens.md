@@ -66,6 +66,16 @@
 	</div>
 </details>
 <details class="clean-accordion">
+	<summary>RenderFormFields</summary>
+	<div class="token-details">
+		<p><strong>Description:</strong> Renders the module&#39;s optional bespoke form fields inside an existing form.</p>
+		<strong>Signature</strong>
+		<pre><code>public IEncodedString RenderFormFields(SimplisityRazor sModel, string template = &quot;FormFields.cshtml&quot;)</code></pre>
+		<strong>Example</strong>
+		<pre><code>@RenderFormFields(sModel, template)</code></pre>
+	</div>
+</details>
+<details class="clean-accordion">
 	<summary>ResourceKey</summary>
 	<div class="token-details">
 		<p><strong>Description:</strong> Gets a localized resource string. It searches through a list of resource paths and file keys (including &#39;RocketForms&#39; and theme-specific resx files) to find the requested key.</p>
