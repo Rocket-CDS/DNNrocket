@@ -479,6 +479,7 @@ namespace DNNrocketAPI.Components
                 case "adminpanel":
                     return rocketAdmin;
                 case "edit":
+                case "formbuilder":
                 case "rocketedit":
                 case "apptheme":
                 case "module":
