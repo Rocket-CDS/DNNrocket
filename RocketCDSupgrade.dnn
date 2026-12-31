@@ -21,9 +21,17 @@
 			DNNrocket is a DNN wrapper framework that extends DNN and is designed to build eco-friendly websites and help migration to .NetCore
 			# DNNrocket
 		</releaseNotes>
-      <dependencies>
-      </dependencies>
-      <components>
+	  <dependencies>
+	  </dependencies>
+	  <components>
+		  <component type="Cleanup" version="01.10.00">
+			  <files>
+				  <file>
+					  <path>bin</path>
+					  <name>RazorEngine.dll</name>
+				  </file>
+			  </files>
+		  </component>
 		  <component type="Config">
 			  <config>
 				  <configFile>web.config</configFile>

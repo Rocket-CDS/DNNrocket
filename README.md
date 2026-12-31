@@ -4,6 +4,7 @@
 
 ##### RocketRazorEngine.dll & System.Drawing.Common.dll
 - RocketRazorEngine.dll is referenced from RocketEndInstall\_external by RocketAPI and related projects.
+- The RocketCDS install and upgrade manifests remove the legacy `bin\RazorEngine.dll` through DNN's cleanup component. Ensure no DNN component or extension still depends on that assembly before installing. The cleanup runs on a new install or an upgrade from a version earlier than 1.10.0; an existing 1.10.0 installation requires a repair install or a newer package version.
 - System.Drawing.Common.dll, required. .Net core does not support drawing yet.  This must be copied local from the reference properties, so the release build can put it in the install zip.
 
 
