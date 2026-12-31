@@ -1,4 +1,4 @@
-@inherits RocketPortal.Components.RocketPortalTokens<Simplisity.SimplisityRazor>
+﻿@inherits RocketPortal.Components.RocketPortalTokens<Simplisity.SimplisityRazor>
 @using RocketPortal.Components;
 @using DNNrocketAPI.Components;
 @using Simplisity;
@@ -21,6 +21,7 @@
             <tr>
                 <th style="width:32px;"></th>
                 <th style="width:32px;">@ResourceKey("DNNrocket.setup")</th>
+                <th style="width:32px;">Interface</th>
             </tr>
         </thead>
 
@@ -35,6 +36,11 @@
                         @ButtonIcon(ButtonTypes.setup)
                     </div>
                 </td>
+                <td style="vertical-align: middle;">
+                    <div class="w3-button  simplisity_click" s-after="showsystemrulespopup" s-cmd="portal_systemrules" s-return=".systemrulespopup">
+                        @ButtonIcon(ButtonTypes.setup)
+                    </div>
+                </td>
             </tr>
         }
     </table>
@@ -46,6 +52,10 @@
     function showsystempopup()
     {
         $('#systemmodal').show()
+    }
+    function showsystemrulespopup()
+    {
+        $('#systemrulesmodal').show()
     }
 
 </script>

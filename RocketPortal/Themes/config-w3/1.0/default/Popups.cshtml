@@ -1,4 +1,4 @@
-@inherits RocketPortal.Components.RocketPortalTokens<Simplisity.SimplisityRazor>
+﻿@inherits RocketPortal.Components.RocketPortalTokens<Simplisity.SimplisityRazor>
 @using Simplisity;
 @using DNNrocketAPI.Components;
 @using RocketPortal.Components;
@@ -45,6 +45,18 @@
         <div id="systemcontainer" class="w3-container systempopup"></div>
     </div>
 </div>
+
+<div id="systemrulesmodal" class="w3-modal " style="top:-30px;">
+    <div class="w3-modal-content w3-animate-opacity" style="width:85%;">
+        <header class="w3-container " style="height:38px;">
+            <div class="w3-button w3-display-topright" onclick="$('#systemrulesmodal').hide();">
+                &times;
+            </div>
+        </header>
+        <div id="systemrulescontainer" class="w3-container systemrulespopup"></div>
+    </div>
+</div>
+
 
 <div id="completedmodelmsgreturn" style="display:none;"></div>
 

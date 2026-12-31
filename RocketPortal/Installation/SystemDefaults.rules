@@ -113,7 +113,11 @@
       <cmd>portal_detail</cmd>
       <action>true</action>
     </command>
-    <command>
+	  <command>
+		  <cmd>portal_systemrules</cmd>
+		  <action>true</action>
+	  </command>	  
+	  <command>
       <cmd>portal_save</cmd>
       <action>true</action>
     </command>

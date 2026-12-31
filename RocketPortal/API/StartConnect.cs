@@ -179,6 +179,9 @@ namespace RocketPortal.API
                     DNNrocketUtils.CreateDefaultRocketRoles(PortalUtils.GetCurrentPortalId());
                     strOut = GetPortalDetail();
                     break;
+                case "portal_systemrules":
+                    strOut = GetSystemRules();
+                    break;
             }
 
 
@@ -269,6 +272,13 @@ namespace RocketPortal.API
         private string ActiveSystemPanel()
         {
             var razorTempl = _appThemeSystem.GetTemplate("ActiveSystemPanel.cshtml");
+            var pr = RenderRazorUtils.RazorProcessData(razorTempl, _portalData, null, _passSettings, _sessionParams, true);
+            if (pr.StatusCode != "00") return pr.ErrorMsg;
+            return pr.RenderedText;
+        }
+        private string GetSystemRules()
+        {
+            var razorTempl = _appThemeSystem.GetTemplate("SystemRules.cshtml");
             var pr = RenderRazorUtils.RazorProcessData(razorTempl, _portalData, null, _passSettings, _sessionParams, true);
             if (pr.StatusCode != "00") return pr.ErrorMsg;
             return pr.RenderedText;

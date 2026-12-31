@@ -62,10 +62,10 @@
         </checkbox>
         <radio>
           <securityrolesadministrators>1</securityrolesadministrators>
-          <securityrolesmanager>1</securityrolesmanager>
-          <securityroleseditor>1</securityroleseditor>
-          <securityrolescollaborator>1</securityrolescollaborator>
-          <securityrolesregisteredusers>1</securityrolesregisteredusers>
+          <securityrolesmanager>0</securityrolesmanager>
+          <securityroleseditor>0</securityroleseditor>
+          <securityrolescollaborator>0</securityrolescollaborator>
+          <securityrolesregisteredusers>0</securityrolesregisteredusers>
           <securityrolessubscribers>0</securityrolessubscribers>
           <securityrolesall>0</securityrolesall>
         </radio>
