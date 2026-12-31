@@ -43,11 +43,14 @@ namespace RocketPortal.API
                     editor.UsePostedForm(_postInfo);
                     if (action == "add")
                     {
-                        editor.AddInterface();
+                        if (_paramInfo.GetXmlProperty("genxml/hidden/rulesitemtype") == "provider") editor.AddProviderOnly();
+                        else editor.AddInterface();
                     }
                     else if (action == "copy")
                     {
-                        editor.CopyInterface(_postInfo.GetXmlPropertyInt("genxml/hidden/rulescopyrow"));
+                        var row = _postInfo.GetXmlPropertyInt("genxml/hidden/rulescopyrow");
+                        if (_paramInfo.GetXmlProperty("genxml/hidden/rulesitemtype") == "provider") editor.CopyProviderOnly(row);
+                        else editor.CopyInterface(row);
                     }
                     else if (action == "save")
                     {

@@ -35,8 +35,8 @@
         <div class="w3-panel w3-pale-yellow w3-padding w3-leftbar w3-border-yellow "><p>@ResourceKey("RP.systemruleshelp")</p></div>
 
         <div class="w3-bar w3-margin-bottom">
-            <button type="button" class="w3-button w3-theme-action simplisity_confirmclick" s-confirm="@ResourceKey("RP.systemrulesconfirm")" s-cmd="portal_systemrules_save" s-post="#systemrulesform" s-list=".rulesinterfaces" s-return=".systemrulespopup" s-fields='{"portalid":"@portalData.PortalId","rulessystemkey":"@system.SystemKey"}'>@ButtonText(ButtonTypes.save)</button>
-            <button type="button" class="w3-button simplisity_click" s-cmd="portal_systemrules_add" s-post="#systemrulesform" s-list=".rulesinterfaces" s-return=".systemrulespopup" s-fields='{"portalid":"@portalData.PortalId","rulessystemkey":"@system.SystemKey"}'>@ButtonText(ButtonTypes.add)</button>
+            <button type="button" class="w3-button w3-theme-action simplisity_confirmclick" s-confirm="@ResourceKey("RP.systemrulesconfirm")" s-cmd="portal_systemrules_save" s-post="#systemrulesform" s-list=".rulesinterfaces,.rulesprovidersonly" s-return=".systemrulespopup" s-fields='{"portalid":"@portalData.PortalId","rulessystemkey":"@system.SystemKey"}'>@ButtonText(ButtonTypes.save)</button>
+            <button type="button" class="w3-button simplisity_click" s-cmd="portal_systemrules_add" s-post="#systemrulesform" s-list=".rulesinterfaces,.rulesprovidersonly" s-return=".systemrulespopup" s-fields='{"portalid":"@portalData.PortalId","rulessystemkey":"@system.SystemKey"}'>@ButtonText(ButtonTypes.add)</button>
             <button type="button" class="w3-button simplisity_confirmclick" s-confirm="@ResourceKey("RP.systemrulesreloadconfirm")" s-cmd="portal_systemrules" s-return=".systemrulespopup" s-fields='{"portalid":"@portalData.PortalId","rulessystemkey":"@system.SystemKey"}'>@ButtonText(ButtonTypes.refresh)</button>
             <button type="button" class="w3-button w3-text-red w3-right simplisity_confirmclick" s-confirm="@ResourceKey("RP.systemrulesresetconfirm")" s-cmd="portal_systemrules_reset" s-return=".systemrulespopup" s-fields='{"portalid":"@portalData.PortalId","rulessystemkey":"@system.SystemKey"}'>@ButtonIcon(ButtonTypes.reset) @ResourceKey("RP.systemrulesreset")</button>
         </div>
@@ -51,6 +51,8 @@
                     <li class="rulesinterfaces" style="padding:0;">
                         @HiddenField(item, "genxml/hidden/rulesoriginalkey", "", "", false, row)
                         @HiddenField(item, "genxml/hidden/rulescopykey", "", "", false, row)
+                        @HiddenField(item, "genxml/hidden/rulesproviderinitialized", "", "", false, row)
+                        @HiddenField(item, "genxml/hidden/ruleslegacyprovidertype", "", "", false, row)
                         <details name="systemrulesinterfaces" open="@(String.IsNullOrEmpty(item.GetXmlProperty("genxml/hidden/rulesoriginalkey")) ? "open" : null)">
                             <summary class="w3-padding w3-light-grey w3-hover-grey" style="cursor:pointer;overflow-wrap:anywhere;">
                                 @if (String.IsNullOrEmpty(item.GetXmlProperty("genxml/textbox/interfacekey")))
@@ -77,6 +79,10 @@
                                             <div style="@fieldStyle">
                                                 <label style="display:block;margin-bottom:6px;">@field.Value</label>
                                                 @TextBox(item, "genxml/textbox/" + field.Key, "class='w3-input w3-border' style='width:100%;min-width:0;box-sizing:border-box;'", "", false, row)
+                                                @if (field.Key == "onsystemkey")
+                                                {
+                                                    <small>@ResourceKey("RP.rulesonsystemkeyhelp")</small>
+                                                }
                                             </div>
                                         }
                                         <div style="min-width:0;">
@@ -109,14 +115,132 @@
                                     </div>
                                 </div>
                             </div>
+                            <div class="w3-border-top w3-padding">
+                                <div class="w3-padding">
+                                    @CheckBox(item, "genxml/checkbox/rulesprovider", ResourceKey("RP.rulesprovider").ToString(), "class='w3-check' onchange='systemRulesToggleProvider(this)'", false, false, row)
+                                </div>
+                                <div class="rules-provider-settings w3-pale-blue w3-padding" style="display:@(item.GetXmlPropertyBool("genxml/checkbox/rulesprovider") ? "block" : "none");">
+                                    <p>@ResourceKey("RP.rulesproviderhelp")</p>
+                                    @{
+                                        var providerTypes = new System.Collections.Generic.Dictionary<string, string> { { "plugin", "plugin" } };
+                                        var legacyType = item.GetXmlProperty("genxml/hidden/ruleslegacyprovidertype");
+                                        if (!String.IsNullOrEmpty(legacyType) && !providerTypes.ContainsKey(legacyType))
+                                        {
+                                            providerTypes.Add(legacyType, legacyType);
+                                        }
+                                    }
+                                    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;">
+                                        <div><label>@ResourceKey("RP.rulesprovidertype")</label>@DropDownList(item, "genxml/provideredit/providertype", providerTypes, "class='w3-select w3-border'", "plugin", false, row, "provider")</div>
+                                        <div><label>@ResourceKey("RP.rulesprovidercommand")</label>@TextBox(item, "genxml/provideredit/textbox/defaultcommand", "class='w3-input w3-border'", "", false, row, "provider")</div>
+                                    </div>
+                                </div>
+                            </div>
                             <div class="w3-border-top" style="display:flex;justify-content:flex-end;gap:8px;padding:12px 24px;">
-                                <button type="button" class="w3-button" s-cmd="portal_systemrules_copy" s-post="#systemrulesform" s-list=".rulesinterfaces" s-return=".systemrulespopup" s-fields='{"portalid":"@portalData.PortalId","rulessystemkey":"@system.SystemKey"}' onclick="$('#rulescopyrow').val($('#systemrulesform .rulesinterfaces').index($(this).closest('li')) + 1);simplisity_callserver(this);return false;">@ButtonText(ButtonTypes.copy)</button>
-                                <button type="button" class="w3-button w3-text-red" onclick="$(this).closest('li').remove();">@ButtonText(ButtonTypes.delete)</button>
+                                <button type="button" class="w3-button" s-cmd="portal_systemrules_copy" s-post="#systemrulesform" s-list=".rulesinterfaces,.rulesprovidersonly" s-return=".systemrulespopup" s-fields='{"portalid":"@portalData.PortalId","rulessystemkey":"@system.SystemKey"}' onclick="$('#rulescopyrow').val($('#systemrulesform .rulesinterfaces').index($(this).closest('li')) + 1);simplisity_callserver(this);return false;">@ButtonText(ButtonTypes.copy)</button>
+                                <button type="button" class="w3-button w3-text-red" onclick="systemRulesDeleteInterface(this);">@ButtonText(ButtonTypes.delete)</button>
                             </div>
                         </details>
                     </li>
                 }
             </ul>
+            <div class="w3-margin-top">
+                <h3>@ResourceKey("RP.rulesprovideronly")</h3>
+                <p>@ResourceKey("RP.rulesprovideronlyhelp")</p>
+                <button type="button" class="w3-button w3-margin-bottom simplisity_click" s-cmd="portal_systemrules_add" s-post="#systemrulesform" s-list=".rulesinterfaces,.rulesprovidersonly" s-return=".systemrulespopup" s-fields='{"portalid":"@portalData.PortalId","rulessystemkey":"@system.SystemKey","rulesitemtype":"provider"}'>@ButtonText(ButtonTypes.add) @ResourceKey("RP.rulesprovideronlyadd")</button>
+                <ul class="w3-ul w3-border" style="padding:0;">
+                    @{ var providerRow = 0; }
+                    @foreach (var provider in info.GetList("rulesprovidersonly"))
+                    {
+                        providerRow += 1;
+                        <li class="rulesprovidersonly" style="padding:0;@(provider.GetXmlPropertyBool("genxml/hidden/rulesdeleted") ? "display:none;" : "")">
+                            @HiddenField(provider, "genxml/hidden/rulesoriginalkey", "", "", false, providerRow, "standalone")
+                            @HiddenField(provider, "genxml/hidden/rulescopykey", "", "", false, providerRow, "standalone")
+                            @HiddenField(provider, "genxml/hidden/rulesdeleted", "", "", false, providerRow, "standalone")
+                            <details name="systemrulesprovidersonly" open="@(String.IsNullOrEmpty(provider.GetXmlProperty("genxml/hidden/rulesoriginalkey")) ? "open" : null)">
+                                <summary class="w3-padding w3-light-grey w3-hover-grey" style="cursor:pointer;overflow-wrap:anywhere;">
+                                    <strong>@provider.GetXmlProperty("genxml/textbox/interfacekey")</strong>
+                                    <span class="w3-small w3-margin-left">@provider.GetXmlProperty("genxml/providertype")</span>
+                                </summary>
+                                <div style="display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px;align-items:start;padding:24px;">
+                                    <div style="min-width:0;padding:16px;box-sizing:border-box;">
+                                        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;">
+                                            @foreach (var field in editor.TextFields)
+                                            {
+                                                <div style="min-width:0;">
+                                                    <label style="display:block;margin-bottom:6px;">@field.Value</label>
+                                                    @TextBox(provider, "genxml/textbox/" + field.Key, "class='w3-input w3-border' style='width:100%;box-sizing:border-box;'", "", false, providerRow, "standalone")
+                                                </div>
+                                            }
+                                            <div><label>@ResourceKey("RP.rulesprovidertype")</label>@TextBox(provider, "genxml/providertype", "class='w3-input w3-border'", "", false, providerRow, "standalone")</div>
+                                            <div><label>@ResourceKey("RP.rulesprovidersort")</label>@TextBox(provider, "genxml/config/sortorder", "class='w3-input w3-border'", "", false, providerRow, "standalone")</div>
+                                            <div><label>@ResourceKey("RP.interfacegroup")</label>@TextBox(provider, "genxml/dropdownlist/group", "class='w3-input w3-border'", "", false, providerRow, "standalone")</div>
+                                            <div>
+                                                <span>@CheckBox(provider, "genxml/checkbox/onmenu", ResourceKey("RP.onmenu").ToString(), "class='w3-check'", false, false, providerRow, "standalone")</span>
+                                                <span>@CheckBox(provider, "genxml/checkbox/active", ResourceKey("DNNrocket.active").ToString(), "class='w3-check'", false, false, providerRow, "standalone")</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="w3-light-grey w3-border" style="min-width:0;padding:16px;box-sizing:border-box;">
+                                        <h4 style="margin:0 0 20px;">@ResourceKey("RP.interfaceaccess")</h4>
+                                        <div style="display:grid;gap:16px;">
+                                            @foreach (var role in editor.RoleFields)
+                                            {
+                                                var values = "0,1,2,3";
+                                                var labels = ResourceKey("RP.interfaceaccessvalues").ToString();
+                                                if (role.Key == "securityrolesall")
+                                                {
+                                                    values = "0,1,2";
+                                                    labels = ResourceKey("RP.interfaceallaccessvalues").ToString();
+                                                }
+                                                <div>
+                                                    <label style="display:block;margin-bottom:6px;">@role.Value</label>
+                                                    @DropDownList(provider, "genxml/radio/" + role.Key, values, labels, "class='w3-select w3-border' style='width:100%;box-sizing:border-box;'", "0", false, providerRow, "standalone")
+                                                </div>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="w3-border-top" style="display:flex;justify-content:flex-end;gap:8px;padding:12px 24px;">
+                                    <button type="button" class="w3-button" s-cmd="portal_systemrules_copy" s-post="#systemrulesform" s-list=".rulesinterfaces,.rulesprovidersonly" s-return=".systemrulespopup" s-fields='{"portalid":"@portalData.PortalId","rulessystemkey":"@system.SystemKey","rulesitemtype":"provider"}' onclick="$('#rulescopyrow').val($('#systemrulesform .rulesprovidersonly').index($(this).closest('li')) + 1);simplisity_callserver(this);return false;">@ButtonText(ButtonTypes.copy)</button>
+                                    <button type="button" class="w3-button w3-text-red" onclick="systemRulesDeleteProvider(this);">@ButtonText(ButtonTypes.delete)</button>
+                                </div>
+                            </details>
+                        </li>
+                    }
+                </ul>
+            </div>
         </div>
     }
 </div>
+<script>
+    function systemRulesToggleProvider(checkbox) {
+        var input = $(checkbox);
+        var row = input.closest('.rulesinterfaces');
+        if (!checkbox.checked && !confirm('@ResourceKeyJS("RP.rulesproviderremoveconfirm")')) {
+            checkbox.checked = true;
+            return;
+        }
+        var initialized = row.find('[s-xpath="genxml/hidden/rulesproviderinitialized"]');
+        if (checkbox.checked && initialized.val() !== 'true') {
+            row.find('[s-xpath="genxml/provideredit/textbox/defaultcommand"]').val(row.find('[s-xpath="genxml/textbox/defaultcommand"]').val());
+            row.find('[s-xpath="genxml/provideredit/providertype"]').val('plugin');
+            initialized.val('true');
+        }
+        row.find('.rules-provider-settings').toggle(checkbox.checked);
+    }
+    function systemRulesDeleteInterface(button) {
+        var row = $(button).closest('.rulesinterfaces');
+        if (row.find('[s-xpath="genxml/checkbox/rulesprovider"]').prop('checked') && !confirm('@ResourceKeyJS("RP.rulesproviderdeleteconfirm")')) {
+            return;
+        }
+        row.remove();
+    }
+    function systemRulesDeleteProvider(button) {
+        if (!confirm('@ResourceKeyJS("RP.rulesprovideronlydeleteconfirm")')) {
+            return;
+        }
+        var row = $(button).closest('.rulesprovidersonly');
+        row.find('[s-xpath="genxml/hidden/rulesdeleted"]').val('true');
+        row.hide();
+    }
+</script>

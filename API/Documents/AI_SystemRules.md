@@ -127,7 +127,8 @@ This list is used to:
 
 ### Schema
 
-The XML structure is **identical to `providerdata`**, with one important difference:
+The XML structure is similar to `providerdata`. Most interfaces have an empty `providertype`,
+although some legacy payment, shipping and discount interfaces retain their provider type:
 
 ```xml
 <genxml>
@@ -139,7 +140,7 @@ The XML structure is **identical to `providerdata`**, with one important differe
     <defaultcommand>rocketintraclients_list</defaultcommand>
     <relpath>/DesktopModules/DNNrocketModules/RocketIntraCRM</relpath>
   </textbox>
-  <providertype></providertype>                          <!-- ALWAYS EMPTY in interfacedata -->
+  <providertype></providertype>                          <!-- usually empty in interfacedata -->
   <dropdownlist>
     <group></group>                                      <!-- optional navigation group ref -->
   </dropdownlist>
@@ -161,8 +162,12 @@ The XML structure is **identical to `providerdata`**, with one important differe
 
 ### Key Rule
 
-> **`<providertype>` is always empty in `interfacedata`.**  
-> There is no backend service type — these are purely UI/routing definitions.
+> **`<providertype>` is usually empty in `interfacedata`.** Some legacy commerce interfaces
+> contain `payment`, `shipping` or `discount`; the editor preserves those values.
+
+`textbox/onsystemkey` restricts inheritance from a base system: when another system loads its
+`basesystemkey`, an active base interface is inherited only if this field is empty or exactly matches
+the loading system key. It does not filter interfaces defined directly in the current system.
 
 ---
 
@@ -171,7 +176,7 @@ The XML structure is **identical to `providerdata`**, with one important differe
 | Aspect | `providerdata` | `interfacedata` |
 |---|---|---|
 | **Role** | Backend service wiring | UI navigation and command routing |
-| **`providertype`** | Always non-empty (`plugin`, `scheduler`, `eventprovider`, etc.) | Always empty |
+| **`providertype`** | Non-empty (`plugin`, `scheduler`, `eventprovider`, etc.) | Usually empty; some legacy commerce entries contain a type |
 | **Runtime result** | Populates `PluginList`, `EventList`, `SchedulerList`, etc. | Populates `InterfaceList` dictionary |
 | **`onmenu`** | Typically `false` (backend, not visible) | `true` for menu items, `false` for hidden routes |
 | **Security roles** | Controls which roles can invoke the provider | Controls which roles can see/access the view |
@@ -235,8 +240,8 @@ Host users always retain access. The current runtime rejects anonymous users bef
 Host users can open **Portal Detail > Systems > Interface** to edit the selected system's
 `system-active.rules` file using `RocketPortal/Themes/config-w3/1.0/default/SystemRules.cshtml`.
 If the active file is absent, it is copied from the installed `system.rules` defaults before editing.
-The editor reads the physical active file, not the merged runtime record. Only its own `interfacedata`
-entries are editable; interfaces contributed by a base system or plugin rules remain in their source files.
+The editor reads the physical active file, not the merged runtime record. Its own `interfacedata`
+and `providerdata` entries are editable; entries contributed by a base system or plugin rules remain in their source files.
 
 - Interfaces appear as compact accordion rows showing the interface key and default command.
   Expand a row to edit it; existing rows start collapsed and new entries open for editing.
@@ -245,10 +250,24 @@ entries are editable; interfaces contributed by a base system or plugin rules re
 - Copy duplicates an interface's current form values, including role access, into a new expanded entry.
   The key receives a unique `_copy` suffix; edit it and any other values as required. Unexposed source
   interface fields are preserved when the copy is saved, and the original interface remains unchanged.
-- Add, Copy and Delete change the form only. Save validates unique keys, namespace/class, assembly,
-  and access values, then writes the interface list. Refresh discards unsaved edits.
-- Providers, groups, SQL indexes, other configuration, and unexposed interface fields are preserved.
-  Interface `providertype` is kept empty. Backend providers are not updated when an interface key changes.
+- **Is provider** links an interface to a provider in the same active file by its exact key. New pairs
+  use type `plugin`; existing non-plugin types remain available in the type dropdown. The provider
+  default command can be edited separately and initially copies the interface command for new pairs.
+- Saving updates the pair together, including renaming their shared key. The provider's shared fields,
+  active flag and role access are set from the interface, and provider on-menu is set to false. Existing
+  non-plugin providers retain their separate handler and assembly unless changed to type `plugin`.
+  Existing provider sort order and other unexposed fields are preserved. These updates can replace
+  previous differences in paired records. Provider-only records are not affected.
+  Unchecking the flag or deleting a paired interface asks for confirmation and removes its provider on Save.
+  Copy duplicates the current provider values and preserves unexposed fields from the source provider.
+- Provider-only entries have their own accordion editor for routing fields, type, sort order, flags,
+  group and role access. They can be added, copied or deleted without creating an interface; deletion
+  requires confirmation. Provider-only keys cannot collide with interface keys or other provider keys.
+  Unknown source XML is retained when editing or copying an existing provider.
+- Add, Copy and Delete change the form only. Save validates keys, namespace/class, assembly, provider
+  type, sort order and access values, then writes both lists. Refresh discards unsaved edits.
+- Groups, SQL indexes, other configuration, and unexposed interface and provider fields are preserved.
+  Existing interface `providertype` values are preserved; providers have a non-empty type.
 - Changes affect every portal using that file. A stale form cannot overwrite a file changed since opening.
 - Saving uses an atomic file replacement and keeps the previous version as `system-active.rules.bak`.
   The application identity needs write/replace permission in the module directory; failures appear in the popup and log.

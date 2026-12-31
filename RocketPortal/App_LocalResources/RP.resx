@@ -243,16 +243,16 @@ The assembly that will be executed should be installed into the bin folder and t
     <value>None,Allow,Host only</value>
   </data>
   <data name="systemruleshelp.Text" xml:space="preserve">
-    <value>Edits apply to all portals using this system. Only interfaces defined in system-active.rules are shown; inherited and plugin interfaces are not copied into it. Add, Copy and Delete are not written until Save. Providers, groups, indexes and other settings are preserved. The installed system.rules defaults are not changed.</value>
+    <value>Edits apply to all portals using this system. Only entries defined in system-active.rules are shown; inherited and plugin entries remain in their source files. Add, Copy and Delete are not written until Save. Groups, indexes and other settings are preserved. The installed system.rules defaults are not changed.</value>
   </data>
   <data name="systemrulesconfirm.Text" xml:space="preserve">
-    <value>Save interface changes to system-active.rules for all portals using this system?</value>
+    <value>Save interface and provider changes to system-active.rules for all portals using this system?</value>
   </data>
   <data name="systemrulesreloadconfirm.Text" xml:space="preserve">
-    <value>Discard unsaved interface changes and reload the file?</value>
+    <value>Discard unsaved interface and provider changes and reload the file?</value>
   </data>
   <data name="systemrulessaved.Text" xml:space="preserve">
-    <value>Interfaces saved. The previous file is backed up as system-active.rules.bak. System caches have been cleared; reload the page to refresh navigation.</value>
+    <value>Interfaces and providers saved. The previous file is backed up as system-active.rules.bak. System caches have been cleared; reload the page to refresh navigation.</value>
   </data>
   <data name="systemrulesreset.Text" xml:space="preserve">
     <value>Reset to installed</value>
@@ -263,4 +263,16 @@ The assembly that will be executed should be installed into the bin folder and t
   <data name="systemrulesresetdone.Text" xml:space="preserve">
     <value>The entire active rules file has been restored from the installed system.rules defaults. The previous active file is backed up as system-active.rules.bak. System caches have been cleared; reload the page to refresh navigation.</value>
   </data>
+  <data name="rulesprovider.Text" xml:space="preserve"><value>Is provider</value></data>
+  <data name="rulesproviderhelp.Text" xml:space="preserve"><value>On save, the provider uses the interface settings and role access, and is hidden from menus. Its default command can differ. Existing non-plugin providers retain their own handler and type unless changed to plugin.</value></data>
+  <data name="rulesonsystemkeyhelp.Text" xml:space="preserve"><value>Limits inheritance from a base system to the specified system key. Leave blank for all inheriting systems; does not restrict the interface in its own system.</value></data>
+  <data name="rulesprovidertype.Text" xml:space="preserve"><value>Provider type</value></data>
+  <data name="rulesprovidercommand.Text" xml:space="preserve"><value>Provider default command</value></data>
+  <data name="rulesprovidersort.Text" xml:space="preserve"><value>Provider sort order</value></data>
+  <data name="rulesprovideronly.Text" xml:space="preserve"><value>Providers without an interface</value></data>
+  <data name="rulesprovideronlyadd.Text" xml:space="preserve"><value>provider</value></data>
+  <data name="rulesprovideronlyhelp.Text" xml:space="preserve"><value>These independent providers can be edited, copied or deleted without an interface. Changes take effect only when saved.</value></data>
+  <data name="rulesprovideronlydeleteconfirm.Text" xml:space="preserve"><value>Delete this provider when you save? This may stop backend commands or services.</value></data>
+  <data name="rulesproviderremoveconfirm.Text" xml:space="preserve"><value>Remove this interface's paired provider when you save? This may stop backend commands or services.</value></data>
+  <data name="rulesproviderdeleteconfirm.Text" xml:space="preserve"><value>Delete this interface and its paired provider when you save? This may stop backend commands or services.</value></data>
 </root>

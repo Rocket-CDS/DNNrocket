@@ -55,7 +55,7 @@ namespace RocketPortal.Components
                 { "securityrolessubscribers", "Subscribers" },
                 { "securityrolesall", "All users" }
             };
-            foreach (XmlNode role in _document.SelectNodes("genxml/interfacedata/genxml/radio/*"))
+            foreach (XmlNode role in _document.SelectNodes("genxml/interfacedata/genxml/radio/* | genxml/providerdata/genxml/radio/*"))
             {
                 if (role.Name.StartsWith("securityroles", StringComparison.Ordinal) && !RoleFields.ContainsKey(role.Name))
                 {
@@ -74,11 +74,33 @@ namespace RocketPortal.Components
             FormInfo = new SimplisityInfo();
             FormInfo.SetXmlProperty("genxml/hidden/rulesrevision", revision);
             FormInfo.SetXmlProperty("genxml/hidden/ruleseditor", "true");
+            var providers = GetProviders();
+            var paired = new HashSet<string>(StringComparer.Ordinal);
             foreach (XmlNode node in _document.SelectNodes("genxml/interfacedata/genxml"))
             {
                 var item = new SimplisityInfo { XMLData = node.OuterXml };
-                item.SetXmlProperty("genxml/hidden/rulesoriginalkey", item.GetXmlProperty("genxml/textbox/interfacekey"));
+                var key = item.GetXmlProperty("genxml/textbox/interfacekey");
+                item.SetXmlProperty("genxml/hidden/rulesoriginalkey", key);
+                if (providers.ContainsKey(key))
+                {
+                    paired.Add(key);
+                    var provider = new SimplisityInfo { XMLData = providers[key].OuterXml };
+                    item.SetXmlProperty("genxml/checkbox/rulesprovider", "true");
+                    item.SetXmlProperty("genxml/hidden/rulesproviderinitialized", "true");
+                    item.SetXmlProperty("genxml/provideredit/textbox/defaultcommand", provider.GetXmlProperty("genxml/textbox/defaultcommand"));
+                    item.SetXmlProperty("genxml/provideredit/providertype", provider.GetXmlProperty("genxml/providertype"));
+                    item.SetXmlProperty("genxml/hidden/ruleslegacyprovidertype", provider.GetXmlProperty("genxml/providertype"));
+                }
                 FormInfo.AddListItem("rulesinterfaces", item);
+            }
+            foreach (var provider in providers)
+            {
+                if (!paired.Contains(provider.Key))
+                {
+                    var item = new SimplisityInfo { XMLData = provider.Value.OuterXml };
+                    item.SetXmlProperty("genxml/hidden/rulesoriginalkey", provider.Key);
+                    FormInfo.AddListItem("rulesprovidersonly", item);
+                }
             }
         }
 
@@ -142,6 +164,13 @@ namespace RocketPortal.Components
             {
                 keys.Add(existing.GetXmlProperty("genxml/textbox/interfacekey").Trim());
             }
+            foreach (var provider in FormInfo.GetList("rulesprovidersonly"))
+            {
+                if (!provider.GetXmlPropertyBool("genxml/hidden/rulesdeleted"))
+                {
+                    keys.Add(provider.GetXmlProperty("genxml/textbox/interfacekey").Trim());
+                }
+            }
             var sourceKey = item.GetXmlProperty("genxml/textbox/interfacekey").Trim();
             var copyKey = sourceKey + "_copy";
             var suffix = 2;
@@ -152,6 +181,66 @@ namespace RocketPortal.Components
             }
             item.SetXmlProperty("genxml/textbox/interfacekey", copyKey);
             FormInfo.AddListItem("rulesinterfaces", item);
+        }
+
+        public void AddProviderOnly()
+        {
+            var item = new SimplisityInfo();
+            item.SetXmlProperty("genxml/checkbox/active", "true");
+            item.SetXmlProperty("genxml/radio/securityrolesadministrators", "1");
+            FormInfo.AddListItem("rulesprovidersonly", item);
+        }
+
+        public void CopyProviderOnly(int row)
+        {
+            var items = FormInfo.GetList("rulesprovidersonly");
+            if (row < 1 || row > items.Count || items[row - 1].GetXmlPropertyBool("genxml/hidden/rulesdeleted"))
+            {
+                throw new InvalidOperationException("Select a provider to copy.");
+            }
+            var item = new SimplisityInfo(items[row - 1]);
+            var originalKey = item.GetXmlProperty("genxml/hidden/rulesoriginalkey");
+            if (originalKey != "")
+            {
+                item.SetXmlProperty("genxml/hidden/rulescopykey", originalKey);
+            }
+            item.SetXmlProperty("genxml/hidden/rulesoriginalkey", "");
+            var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var list in new[] { "rulesinterfaces", "rulesprovidersonly" })
+            {
+                foreach (var existing in FormInfo.GetList(list))
+                {
+                    if (!existing.GetXmlPropertyBool("genxml/hidden/rulesdeleted"))
+                    {
+                        keys.Add(existing.GetXmlProperty("genxml/textbox/interfacekey").Trim());
+                    }
+                }
+            }
+            var sourceKey = item.GetXmlProperty("genxml/textbox/interfacekey").Trim();
+            var copyKey = sourceKey + "_copy";
+            var suffix = 2;
+            while (keys.Contains(copyKey))
+            {
+                copyKey = sourceKey + "_copy" + suffix;
+                suffix += 1;
+            }
+            item.SetXmlProperty("genxml/textbox/interfacekey", copyKey);
+            FormInfo.AddListItem("rulesprovidersonly", item);
+        }
+
+        private Dictionary<string, XmlNode> GetProviders()
+        {
+            var providers = new Dictionary<string, XmlNode>(StringComparer.Ordinal);
+            foreach (XmlNode node in _document.SelectNodes("genxml/providerdata/genxml"))
+            {
+                var key = node.SelectSingleNode("textbox/interfacekey");
+                if (key == null || string.IsNullOrWhiteSpace(key.InnerText) || providers.ContainsKey(key.InnerText))
+                {
+                    throw new InvalidOperationException("The file contains missing or duplicate provider keys. Correct these in the file before editing.");
+                }
+                providers.Add(key.InnerText, node);
+            }
+            return providers;
         }
 
         public void Save()
@@ -174,6 +263,84 @@ namespace RocketPortal.Components
                     originals.Add(key.InnerText, node);
                 }
 
+                var providers = GetProviders();
+                var providerUpdates = new Dictionary<string, XmlNode>(StringComparer.Ordinal);
+                var providerAdds = new List<XmlNode>();
+                var pairedOriginals = new HashSet<string>(StringComparer.Ordinal);
+                foreach (var key in originals.Keys)
+                {
+                    if (providers.ContainsKey(key)) pairedOriginals.Add(key);
+                }
+                var providerKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var standaloneKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var standaloneOriginals = new HashSet<string>(StringComparer.Ordinal);
+                foreach (var post in FormInfo.GetList("rulesprovidersonly"))
+                {
+                    var originalKey = post.GetXmlProperty("genxml/hidden/rulesoriginalkey");
+                    if (originalKey != "" && (!providers.ContainsKey(originalKey) || pairedOriginals.Contains(originalKey) || !standaloneOriginals.Add(originalKey)))
+                    {
+                        throw new InvalidOperationException("An original provider reference is invalid. Reopen the editor and try again.");
+                    }
+                    if (post.GetXmlPropertyBool("genxml/hidden/rulesdeleted")) continue;
+                    var sourceKey = originalKey == "" ? post.GetXmlProperty("genxml/hidden/rulescopykey") : originalKey;
+                    var provider = new SimplisityInfo();
+                    if (sourceKey != "")
+                    {
+                        if (!providers.ContainsKey(sourceKey) || pairedOriginals.Contains(sourceKey))
+                        {
+                            throw new InvalidOperationException("The copied provider reference is invalid. Reopen the editor and try again.");
+                        }
+                        provider.XMLDoc = new XmlDocument { PreserveWhitespace = true, XmlResolver = null };
+                        provider.XMLDoc.AppendChild(provider.XMLDoc.ImportNode(providers[sourceKey], true));
+                    }
+                    foreach (var field in TextFields.Keys)
+                    {
+                        SetField(provider, "genxml/textbox/" + field, post.GetXmlProperty("genxml/textbox/" + field).Trim());
+                    }
+                    var key = provider.GetXmlProperty("genxml/textbox/interfacekey");
+                    if (string.IsNullOrWhiteSpace(key) || !providerKeys.Add(key))
+                    {
+                        throw new InvalidOperationException("Every provider must have a non-empty, unique key.");
+                    }
+                    standaloneKeys.Add(key);
+                    var type = post.GetXmlProperty("genxml/providertype").Trim();
+                    if (type == "" || string.IsNullOrWhiteSpace(provider.GetXmlProperty("genxml/textbox/namespaceclass")) || string.IsNullOrWhiteSpace(provider.GetXmlProperty("genxml/textbox/assembly")))
+                    {
+                        throw new InvalidOperationException("Provider type, namespace / class and assembly are required for '" + key + "'.");
+                    }
+                    SetField(provider, "genxml/providertype", type);
+                    SetField(provider, "genxml/dropdownlist/group", post.GetXmlProperty("genxml/dropdownlist/group").Trim());
+                    foreach (var flag in new[] { "active", "onmenu" })
+                    {
+                        SetField(provider, "genxml/checkbox/" + flag, post.GetXmlPropertyBool("genxml/checkbox/" + flag).ToString().ToLowerInvariant());
+                    }
+                    var sortOrder = post.GetXmlProperty("genxml/config/sortorder").Trim();
+                    int sortValue;
+                    if (sortOrder != "" && !int.TryParse(sortOrder, out sortValue))
+                    {
+                        throw new InvalidOperationException("Provider sort order must be a whole number for '" + key + "'.");
+                    }
+                    SetField(provider, "genxml/config/sortorder", sortOrder);
+                    foreach (var role in RoleFields.Keys)
+                    {
+                        var value = post.GetXmlProperty("genxml/radio/" + role);
+                        if (value != "0" && value != "1" && value != "2" && (role == "securityrolesall" || value != "3"))
+                        {
+                            throw new InvalidOperationException("Invalid access setting for '" + role + "' on provider '" + key + "'.");
+                        }
+                        SetField(provider, "genxml/radio/" + role, value);
+                    }
+                    var providerNode = _document.ImportNode(provider.XMLDoc.DocumentElement, true);
+                    if (originalKey != "") providerUpdates.Add(originalKey, providerNode);
+                    else providerAdds.Add(providerNode);
+                }
+                foreach (var provider in providers)
+                {
+                    if (!pairedOriginals.Contains(provider.Key) && !standaloneOriginals.Contains(provider.Key))
+                    {
+                        throw new InvalidOperationException("The provider list was not fully submitted. Reopen the editor and try again.");
+                    }
+                }
                 var entries = new List<XmlNode>();
                 var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 var originalKeys = new HashSet<string>(StringComparer.Ordinal);
@@ -211,6 +378,10 @@ namespace RocketPortal.Components
                     {
                         throw new InvalidOperationException("Every interface must have a non-empty, unique interface key.");
                     }
+                    if (standaloneKeys.Contains(key))
+                    {
+                        throw new InvalidOperationException("Provider-only key '" + key + "' conflicts with an interface key.");
+                    }
                     if (string.IsNullOrWhiteSpace(item.GetXmlProperty("genxml/textbox/namespaceclass")) || string.IsNullOrWhiteSpace(item.GetXmlProperty("genxml/textbox/assembly")))
                     {
                         throw new InvalidOperationException("Namespace / class and assembly are required for interface '" + key + "'.");
@@ -227,8 +398,51 @@ namespace RocketPortal.Components
                         }
                         SetField(item, "genxml/radio/" + role, value);
                     }
-                    item.SetXmlProperty("genxml/providertype", "");
                     entries.Add(_document.ImportNode(item.XMLDoc.DocumentElement, true));
+                    if (post.GetXmlPropertyBool("genxml/checkbox/rulesprovider"))
+                    {
+                        if (!providerKeys.Add(key))
+                        {
+                            throw new InvalidOperationException("A provider already uses the key '" + key + "'.");
+                        }
+                        var provider = new SimplisityInfo();
+                        if (sourceKey != "" && providers.ContainsKey(sourceKey))
+                        {
+                            provider.XMLDoc = new XmlDocument { PreserveWhitespace = true, XmlResolver = null };
+                            provider.XMLDoc.AppendChild(provider.XMLDoc.ImportNode(providers[sourceKey], true));
+                        }
+                        var providerType = post.GetXmlProperty("genxml/provideredit/providertype").Trim();
+                        var legacyType = provider.GetXmlProperty("genxml/providertype");
+                        if (providerType != "plugin" && (legacyType == "" || providerType != legacyType))
+                        {
+                            throw new InvalidOperationException("Select plugin or the existing provider type for '" + key + "'.");
+                        }
+                        foreach (var field in TextFields.Keys)
+                        {
+                            if (field != "defaultcommand" && (providerType == "plugin" || (field != "namespaceclass" && field != "assembly")))
+                            {
+                                SetField(provider, "genxml/textbox/" + field, item.GetXmlProperty("genxml/textbox/" + field));
+                            }
+                        }
+                        SetField(provider, "genxml/textbox/defaultcommand", post.GetXmlProperty("genxml/provideredit/textbox/defaultcommand").Trim());
+                        SetField(provider, "genxml/providertype", providerType);
+                        SetField(provider, "genxml/dropdownlist/group", item.GetXmlProperty("genxml/dropdownlist/group"));
+                        SetField(provider, "genxml/checkbox/active", item.GetXmlProperty("genxml/checkbox/active"));
+                        SetField(provider, "genxml/checkbox/onmenu", "false");
+                        foreach (var role in RoleFields.Keys)
+                        {
+                            SetField(provider, "genxml/radio/" + role, item.GetXmlProperty("genxml/radio/" + role));
+                        }
+                        var providerNode = _document.ImportNode(provider.XMLDoc.DocumentElement, true);
+                        if (originalKey != "" && providers.ContainsKey(originalKey))
+                        {
+                            providerUpdates.Add(originalKey, providerNode);
+                        }
+                        else
+                        {
+                            providerAdds.Add(providerNode);
+                        }
+                    }
                 }
 
                 var interfaces = _document.SelectSingleNode("genxml/interfacedata");
@@ -255,6 +469,29 @@ namespace RocketPortal.Components
                 {
                     interfaces.AppendChild(entries[entryIndex]);
                     entryIndex += 1;
+                }
+                var providerList = _document.SelectSingleNode("genxml/providerdata");
+                if (providerList == null && providerAdds.Count > 0)
+                {
+                    var element = _document.CreateElement("providerdata");
+                    element.SetAttribute("list", "true");
+                    providerList = _document.DocumentElement.AppendChild(element);
+                }
+                if (providerList != null)
+                {
+                    foreach (XmlNode node in providerList.SelectNodes("genxml"))
+                    {
+                        var key = node.SelectSingleNode("textbox/interfacekey").InnerText;
+                        if (providerUpdates.ContainsKey(key))
+                        {
+                            providerList.ReplaceChild(providerUpdates[key], node);
+                        }
+                        else if (pairedOriginals.Contains(key) || standaloneOriginals.Contains(key))
+                        {
+                            providerList.RemoveChild(node);
+                        }
+                    }
+                    foreach (var provider in providerAdds) providerList.AppendChild(provider);
                 }
 
                 var temporaryPath = _filePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
