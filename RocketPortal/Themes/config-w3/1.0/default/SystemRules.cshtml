@@ -2,12 +2,121 @@
 @using RocketPortal.Components;
 @using DNNrocketAPI.Components;
 @using Simplisity;
- 
+
 @AddProcessData("resourcepath", "/DesktopModules/DNNrocket/api/App_LocalResources/")
 @AddProcessData("resourcepath", "/DesktopModules/DNNrocket/RocketPortal/App_LocalResources/")
 
+@{
+    var editor = (SystemRulesEditor)Model.GetDataObject("systemruleseditor");
+    var system = (SystemLimpet)Model.GetDataObject("rulessystem");
+    var portalData = (PortalLimpet)Model.GetDataObject("portaldata");
+    var error = (string)Model.GetDataObject("systemruleserror");
+}
 <!--inject-->
-<div class="w3-row w3-margin-top">
+<div class="w3-row w3-margin-top w3-margin-bottom">
+    @if (!String.IsNullOrEmpty(error))
+    {
+        <div class="w3-panel w3-pale-red w3-padding w3-leftbar w3-border-red" role="alert"><p>@error</p></div>
+    }
+    @if (Model.GetDataObject("systemrulessaved") != null)
+    {
+        <div class="w3-panel w3-pale-green w3-padding w3-leftbar w3-border-green" role="status"><p>@ResourceKey("RP.systemrulessaved")</p></div>
+    }
+    @if (Model.GetDataObject("systemrulesreset") != null)
+    {
+        <div class="w3-panel w3-pale-green w3-padding w3-leftbar w3-border-green" role="status"><p>@ResourceKey("RP.systemrulesresetdone")</p></div>
+    }
+    @if (editor != null && system != null)
+    {
+        var info = editor.FormInfo;
+        var row = 0;
+        <h3>@system.SystemName - @ResourceKey("RP.interfaces")</h3>
+        <p><code>@(system.SystemRelPath + "/system-active.rules")</code></p>
+        <div class="w3-panel w3-pale-yellow w3-padding w3-leftbar w3-border-yellow "><p>@ResourceKey("RP.systemruleshelp")</p></div>
 
-    system rules
+        <div class="w3-bar w3-margin-bottom">
+            <button type="button" class="w3-button w3-theme-action simplisity_confirmclick" s-confirm="@ResourceKey("RP.systemrulesconfirm")" s-cmd="portal_systemrules_save" s-post="#systemrulesform" s-list=".rulesinterfaces" s-return=".systemrulespopup" s-fields='{"portalid":"@portalData.PortalId","rulessystemkey":"@system.SystemKey"}'>@ButtonText(ButtonTypes.save)</button>
+            <button type="button" class="w3-button simplisity_click" s-cmd="portal_systemrules_add" s-post="#systemrulesform" s-list=".rulesinterfaces" s-return=".systemrulespopup" s-fields='{"portalid":"@portalData.PortalId","rulessystemkey":"@system.SystemKey"}'>@ButtonText(ButtonTypes.add)</button>
+            <button type="button" class="w3-button simplisity_confirmclick" s-confirm="@ResourceKey("RP.systemrulesreloadconfirm")" s-cmd="portal_systemrules" s-return=".systemrulespopup" s-fields='{"portalid":"@portalData.PortalId","rulessystemkey":"@system.SystemKey"}'>@ButtonText(ButtonTypes.refresh)</button>
+            <button type="button" class="w3-button w3-text-red w3-right simplisity_confirmclick" s-confirm="@ResourceKey("RP.systemrulesresetconfirm")" s-cmd="portal_systemrules_reset" s-return=".systemrulespopup" s-fields='{"portalid":"@portalData.PortalId","rulessystemkey":"@system.SystemKey"}'>@ButtonIcon(ButtonTypes.reset) @ResourceKey("RP.systemrulesreset")</button>
+        </div>
+        <div id="systemrulesform">
+            @HiddenField(info, "genxml/hidden/rulesrevision")
+            @HiddenField(info, "genxml/hidden/ruleseditor")
+            <input type="hidden" id="rulescopyrow" s-xpath="genxml/hidden/rulescopyrow" value="" />
+            <ul class="w3-ul w3-border" style="padding:0;">
+                @foreach (var item in info.GetList("rulesinterfaces"))
+                {
+                    row += 1;
+                    <li class="rulesinterfaces" style="padding:0;">
+                        @HiddenField(item, "genxml/hidden/rulesoriginalkey", "", "", false, row)
+                        @HiddenField(item, "genxml/hidden/rulescopykey", "", "", false, row)
+                        <details name="systemrulesinterfaces" open="@(String.IsNullOrEmpty(item.GetXmlProperty("genxml/hidden/rulesoriginalkey")) ? "open" : null)">
+                            <summary class="w3-padding w3-light-grey w3-hover-grey" style="cursor:pointer;overflow-wrap:anywhere;">
+                                @if (String.IsNullOrEmpty(item.GetXmlProperty("genxml/textbox/interfacekey")))
+                                {
+                                    <strong>@ResourceKey("DNNrocket.add")</strong>
+                                }
+                                else
+                                {
+                                    <strong>@item.GetXmlProperty("genxml/textbox/interfacekey")</strong>
+                                }
+                                <span class="w3-small w3-margin-left">@item.GetXmlProperty("genxml/textbox/defaultcommand")</span>
+                            </summary>
+                            <div style="display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px;align-items:start;padding:24px;">
+                                <div style="min-width:0;padding:16px;box-sizing:border-box;">
+                                    <h4 style="margin:0 0 20px;">@ResourceKey("RP.interfaces")</h4>
+                                    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;">
+                                        @foreach (var field in editor.TextFields)
+                                        {
+                                            var fieldStyle = "min-width:0;";
+                                            if (field.Key == "relpath")
+                                            {
+                                                fieldStyle += "grid-column:1 / -1;";
+                                            }
+                                            <div style="@fieldStyle">
+                                                <label style="display:block;margin-bottom:6px;">@field.Value</label>
+                                                @TextBox(item, "genxml/textbox/" + field.Key, "class='w3-input w3-border' style='width:100%;min-width:0;box-sizing:border-box;'", "", false, row)
+                                            </div>
+                                        }
+                                        <div style="min-width:0;">
+                                            <label style="display:block;margin-bottom:6px;">@ResourceKey("RP.interfacegroup")</label>
+                                            @TextBox(item, "genxml/dropdownlist/group", "class='w3-input w3-border' style='width:100%;min-width:0;box-sizing:border-box;'", "", false, row)
+                                        </div>
+                                        <div style="grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:12px 24px;padding-top:4px;">
+                                            <span>@CheckBox(item, "genxml/checkbox/onmenu", ResourceKey("RP.onmenu").ToString(), "class='w3-check' style='margin-right:8px;'", false, false, row)</span>
+                                            <span>@CheckBox(item, "genxml/checkbox/active", ResourceKey("DNNrocket.active").ToString(), "class='w3-check' style='margin-right:8px;'", false, false, row)</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="w3-light-grey w3-border" style="min-width:0;padding:16px;box-sizing:border-box;">
+                                    <h4 style="margin:0 0 20px;">@ResourceKey("RP.interfaceaccess")</h4>
+                                    <div style="display:grid;gap:16px;">
+                                        @foreach (var role in editor.RoleFields)
+                                        {
+                                            var values = "0,1,2,3";
+                                            var labels = ResourceKey("RP.interfaceaccessvalues").ToString();
+                                            if (role.Key == "securityrolesall")
+                                            {
+                                                values = "0,1,2";
+                                                labels = ResourceKey("RP.interfaceallaccessvalues").ToString();
+                                            }
+                                            <div style="min-width:0;">
+                                                <label style="display:block;margin-bottom:6px;">@role.Value</label>
+                                                @DropDownList(item, "genxml/radio/" + role.Key, values, labels, "class='w3-select w3-border' style='width:100%;min-width:0;box-sizing:border-box;'", "0", false, row)
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="w3-border-top" style="display:flex;justify-content:flex-end;gap:8px;padding:12px 24px;">
+                                <button type="button" class="w3-button" s-cmd="portal_systemrules_copy" s-post="#systemrulesform" s-list=".rulesinterfaces" s-return=".systemrulespopup" s-fields='{"portalid":"@portalData.PortalId","rulessystemkey":"@system.SystemKey"}' onclick="$('#rulescopyrow').val($('#systemrulesform .rulesinterfaces').index($(this).closest('li')) + 1);simplisity_callserver(this);return false;">@ButtonText(ButtonTypes.copy)</button>
+                                <button type="button" class="w3-button w3-text-red" onclick="$(this).closest('li').remove();">@ButtonText(ButtonTypes.delete)</button>
+                            </div>
+                        </details>
+                    </li>
+                }
+            </ul>
+        </div>
+    }
 </div>

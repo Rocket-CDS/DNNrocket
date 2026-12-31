@@ -3,12 +3,14 @@
 ## What is `system.rules`?
 
 Every DNNrocket module (and plugin module) contains a `system.rules` file in its root folder.  
-It is plain XML wrapped in `<genxml>` and is loaded at application startup by `SystemLimpet`.  
-The file is the **single source of truth** for how a module registers itself with the framework —
+It is plain XML wrapped in `<genxml>` and supplies the installed defaults. `SystemLimpet` loads
+`system-active.rules` instead, creating it from `system.rules` only when the active file is absent.
+The active file is the **single source of truth** for how a module registers itself with the framework —
 what backend services it provides, what navigation items it exposes, and what search/sort indexes it needs.
 
 `SystemLimpet` is a singleton-per-system-key (managed by `SystemSingleton`).  
-It reads the file, processes the lists, and builds the typed in-memory objects the rest of the framework queries.
+It reads the active file, processes the lists, and builds the typed in-memory objects the rest of the framework queries.
+Installing updated `system.rules` defaults does not replace an existing `system-active.rules` file.
 
 ---
 
@@ -221,7 +223,46 @@ Each entry tells the DNNrocket SQL index system to maintain a searchable/sortabl
 | `securityrolessubscribers` | DNN Subscribers role |
 | `securityrolesall` | All users including anonymous |
 
-Value `1` = role has access, `0` = no access.
+For named roles, `0` = no grant, `1` = allow, `2` = block, and `3` = force block.
+An allow takes precedence over a normal block; force block takes precedence over both.
+`securityrolesall` is special: `1` allows all authenticated users and `2` limits access to host users.
+Host users always retain access. The current runtime rejects anonymous users before checking these settings.
+
+---
+
+## Editing Interfaces in RocketPortal
+
+Host users can open **Portal Detail > Systems > Interface** to edit the selected system's
+`system-active.rules` file using `RocketPortal/Themes/config-w3/1.0/default/SystemRules.cshtml`.
+If the active file is absent, it is copied from the installed `system.rules` defaults before editing.
+The editor reads the physical active file, not the merged runtime record. Only its own `interfacedata`
+entries are editable; interfaces contributed by a base system or plugin rules remain in their source files.
+
+- Interfaces appear as compact accordion rows showing the interface key and default command.
+  Expand a row to edit it; existing rows start collapsed and new entries open for editing.
+- Edit routing fields, Material icon, navigation group, active/on-menu flags, and role access.
+- Existing custom `securityroles...` fields are included in the access editor.
+- Copy duplicates an interface's current form values, including role access, into a new expanded entry.
+  The key receives a unique `_copy` suffix; edit it and any other values as required. Unexposed source
+  interface fields are preserved when the copy is saved, and the original interface remains unchanged.
+- Add, Copy and Delete change the form only. Save validates unique keys, namespace/class, assembly,
+  and access values, then writes the interface list. Refresh discards unsaved edits.
+- Providers, groups, SQL indexes, other configuration, and unexposed interface fields are preserved.
+  Interface `providertype` is kept empty. Backend providers are not updated when an interface key changes.
+- Changes affect every portal using that file. A stale form cannot overwrite a file changed since opening.
+- Saving uses an atomic file replacement and keeps the previous version as `system-active.rules.bak`.
+  The application identity needs write/replace permission in the module directory; failures appear in the popup and log.
+- System singleton and framework caches are cleared after saving. Reload the page to refresh visible navigation.
+- The installed `system.rules` defaults are never edited. Updating those defaults leaves the existing active configuration intact;
+  new default interface changes must be applied explicitly to the active file when required.
+- **Reset to installed** asks for confirmation, then immediately replaces the entire active file with
+  the installed `system.rules` file, including providers, groups, indexes and all other settings.
+  Unsaved form edits are discarded. The installed XML is validated before replacement; the previous
+  active file is backed up as `system-active.rules.bak`, caches are cleared, and the editor reloads.
+
+The API commands are `portal_systemrules`, `portal_systemrules_add`, `portal_systemrules_copy`, `portal_systemrules_save`, and `portal_systemrules_reset`;
+all use RocketPortal's host-only command handler. The selected installed system is supplied as
+`rulessystemkey`; the client cannot supply an arbitrary file path.
 
 ---
 

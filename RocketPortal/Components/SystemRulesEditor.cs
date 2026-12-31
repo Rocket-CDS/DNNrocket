@@ -1,0 +1,309 @@
+﻿using Simplisity;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Security.Cryptography;
+using System.Text;
+using System.Xml;
+
+namespace RocketPortal.Components
+{
+    public class SystemRulesEditor
+    {
+        private static readonly object FileLock = new object();
+        private readonly string _filePath;
+        private readonly XmlDocument _document;
+        private readonly Encoding _encoding;
+        private string _revision;
+
+        public SystemRulesEditor(string filePath)
+        {
+            _filePath = filePath;
+            var bytes = File.ReadAllBytes(filePath);
+            _revision = GetRevision(bytes);
+            _document = new XmlDocument { PreserveWhitespace = true, XmlResolver = null };
+            using (var stream = new MemoryStream(bytes))
+            using (var textReader = new StreamReader(stream, new UTF8Encoding(false), true))
+            using (var reader = XmlReader.Create(textReader, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null }))
+            {
+                _document.Load(reader);
+                _encoding = textReader.CurrentEncoding;
+            }
+            if (_document.DocumentElement == null || _document.DocumentElement.Name != "genxml")
+            {
+                throw new InvalidOperationException("The system-active.rules file must have a genxml root element.");
+            }
+
+            TextFields = new Dictionary<string, string>
+            {
+                { "interfacekey", "Interface key" },
+                { "interfacename", "Interface name" },
+                { "namespaceclass", "Namespace / class" },
+                { "assembly", "Assembly" },
+                { "interfaceicon", "Material icon" },
+                { "defaultcommand", "Default command" },
+                { "relpath", "Relative path" },
+                { "onsystemkey", "Only on system key" }
+            };
+            RoleFields = new Dictionary<string, string>
+            {
+                { "securityrolesadministrators", "Administrators" },
+                { "securityrolesmanager", "Manager" },
+                { "securityroleseditor", "Editor" },
+                { "securityrolescollaborator", "Collaborator" },
+                { "securityrolesregisteredusers", "Registered users" },
+                { "securityrolessubscribers", "Subscribers" },
+                { "securityrolesall", "All users" }
+            };
+            foreach (XmlNode role in _document.SelectNodes("genxml/interfacedata/genxml/radio/*"))
+            {
+                if (role.Name.StartsWith("securityroles", StringComparison.Ordinal) && !RoleFields.ContainsKey(role.Name))
+                {
+                    RoleFields.Add(role.Name, role.Name.Substring("securityroles".Length));
+                }
+            }
+            LoadForm(_revision);
+        }
+
+        public SimplisityInfo FormInfo { get; private set; }
+        public Dictionary<string, string> TextFields { get; private set; }
+        public Dictionary<string, string> RoleFields { get; private set; }
+
+        private void LoadForm(string revision)
+        {
+            FormInfo = new SimplisityInfo();
+            FormInfo.SetXmlProperty("genxml/hidden/rulesrevision", revision);
+            FormInfo.SetXmlProperty("genxml/hidden/ruleseditor", "true");
+            foreach (XmlNode node in _document.SelectNodes("genxml/interfacedata/genxml"))
+            {
+                var item = new SimplisityInfo { XMLData = node.OuterXml };
+                item.SetXmlProperty("genxml/hidden/rulesoriginalkey", item.GetXmlProperty("genxml/textbox/interfacekey"));
+                FormInfo.AddListItem("rulesinterfaces", item);
+            }
+        }
+
+        public void UsePostedForm(SimplisityInfo postInfo)
+        {
+            if (!postInfo.GetXmlPropertyBool("genxml/hidden/ruleseditor"))
+            {
+                throw new InvalidOperationException("The interface form was not submitted. Reopen the editor and try again.");
+            }
+            FormInfo = new SimplisityInfo(postInfo);
+        }
+
+        public static void ResetToInstalled(string activeRulesPath)
+        {
+            lock (FileLock)
+            {
+                var installedRulesPath = Path.Combine(Path.GetDirectoryName(activeRulesPath), "system.rules");
+                var temporaryPath = activeRulesPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+                try
+                {
+                    File.Copy(installedRulesPath, temporaryPath);
+                    // Validate the replacement before changing the active file.
+                    new SystemRulesEditor(temporaryPath);
+                    File.Replace(temporaryPath, activeRulesPath, activeRulesPath + ".bak");
+                }
+                finally
+                {
+                    if (File.Exists(temporaryPath))
+                    {
+                        File.Delete(temporaryPath);
+                    }
+                }
+            }
+        }
+
+        public void AddInterface()
+        {
+            var item = new SimplisityInfo();
+            item.SetXmlProperty("genxml/checkbox/active", "true");
+            item.SetXmlProperty("genxml/radio/securityrolesadministrators", "1");
+            FormInfo.AddListItem("rulesinterfaces", item);
+        }
+
+        public void CopyInterface(int row)
+        {
+            var items = FormInfo.GetList("rulesinterfaces");
+            if (row < 1 || row > items.Count)
+            {
+                throw new InvalidOperationException("Select an interface to copy.");
+            }
+            var item = new SimplisityInfo(items[row - 1]);
+            var originalKey = item.GetXmlProperty("genxml/hidden/rulesoriginalkey");
+            if (originalKey != "")
+            {
+                item.SetXmlProperty("genxml/hidden/rulescopykey", originalKey);
+            }
+            item.SetXmlProperty("genxml/hidden/rulesoriginalkey", "");
+
+            var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var existing in items)
+            {
+                keys.Add(existing.GetXmlProperty("genxml/textbox/interfacekey").Trim());
+            }
+            var sourceKey = item.GetXmlProperty("genxml/textbox/interfacekey").Trim();
+            var copyKey = sourceKey + "_copy";
+            var suffix = 2;
+            while (keys.Contains(copyKey))
+            {
+                copyKey = sourceKey + "_copy" + suffix;
+                suffix += 1;
+            }
+            item.SetXmlProperty("genxml/textbox/interfacekey", copyKey);
+            FormInfo.AddListItem("rulesinterfaces", item);
+        }
+
+        public void Save()
+        {
+            lock (FileLock)
+            {
+                if (FormInfo.GetXmlProperty("genxml/hidden/rulesrevision") != _revision || GetRevision(File.ReadAllBytes(_filePath)) != _revision)
+                {
+                    throw new InvalidOperationException("The system-active.rules file has changed since this editor was opened. Reopen the editor before saving.");
+                }
+
+                var originals = new Dictionary<string, XmlNode>(StringComparer.Ordinal);
+                foreach (XmlNode node in _document.SelectNodes("genxml/interfacedata/genxml"))
+                {
+                    var key = node.SelectSingleNode("textbox/interfacekey");
+                    if (key == null || string.IsNullOrWhiteSpace(key.InnerText) || originals.ContainsKey(key.InnerText))
+                    {
+                        throw new InvalidOperationException("The file contains missing or duplicate interface keys. Correct these in the file before saving.");
+                    }
+                    originals.Add(key.InnerText, node);
+                }
+
+                var entries = new List<XmlNode>();
+                var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var originalKeys = new HashSet<string>(StringComparer.Ordinal);
+                foreach (var post in FormInfo.GetList("rulesinterfaces"))
+                {
+                    var originalKey = post.GetXmlProperty("genxml/hidden/rulesoriginalkey");
+                    var item = new SimplisityInfo();
+                    if (originalKey != "")
+                    {
+                        if (!originals.ContainsKey(originalKey) || !originalKeys.Add(originalKey))
+                        {
+                            throw new InvalidOperationException("An original interface reference is invalid. Reopen the editor and try again.");
+                        }
+                    }
+                    var sourceKey = originalKey;
+                    if (sourceKey == "")
+                    {
+                        sourceKey = post.GetXmlProperty("genxml/hidden/rulescopykey");
+                        if (sourceKey != "" && !originals.ContainsKey(sourceKey))
+                        {
+                            throw new InvalidOperationException("The copied interface reference is invalid. Reopen the editor and try again.");
+                        }
+                    }
+                    if (sourceKey != "")
+                    {
+                        item.XMLDoc = new XmlDocument { PreserveWhitespace = true, XmlResolver = null };
+                        item.XMLDoc.AppendChild(item.XMLDoc.ImportNode(originals[sourceKey], true));
+                    }
+                    foreach (var field in TextFields.Keys)
+                    {
+                        SetField(item, "genxml/textbox/" + field, post.GetXmlProperty("genxml/textbox/" + field).Trim());
+                    }
+                    var key = item.GetXmlProperty("genxml/textbox/interfacekey");
+                    if (string.IsNullOrWhiteSpace(key) || !keys.Add(key))
+                    {
+                        throw new InvalidOperationException("Every interface must have a non-empty, unique interface key.");
+                    }
+                    if (string.IsNullOrWhiteSpace(item.GetXmlProperty("genxml/textbox/namespaceclass")) || string.IsNullOrWhiteSpace(item.GetXmlProperty("genxml/textbox/assembly")))
+                    {
+                        throw new InvalidOperationException("Namespace / class and assembly are required for interface '" + key + "'.");
+                    }
+                    SetField(item, "genxml/dropdownlist/group", post.GetXmlProperty("genxml/dropdownlist/group").Trim());
+                    SetField(item, "genxml/checkbox/onmenu", post.GetXmlPropertyBool("genxml/checkbox/onmenu").ToString().ToLowerInvariant());
+                    SetField(item, "genxml/checkbox/active", post.GetXmlPropertyBool("genxml/checkbox/active").ToString().ToLowerInvariant());
+                    foreach (var role in RoleFields.Keys)
+                    {
+                        var value = post.GetXmlProperty("genxml/radio/" + role);
+                        if (value != "0" && value != "1" && value != "2" && (role == "securityrolesall" || value != "3"))
+                        {
+                            throw new InvalidOperationException("Invalid access setting for '" + role + "' on interface '" + key + "'.");
+                        }
+                        SetField(item, "genxml/radio/" + role, value);
+                    }
+                    item.SetXmlProperty("genxml/providertype", "");
+                    entries.Add(_document.ImportNode(item.XMLDoc.DocumentElement, true));
+                }
+
+                var interfaces = _document.SelectSingleNode("genxml/interfacedata");
+                if (interfaces == null)
+                {
+                    var element = _document.CreateElement("interfacedata");
+                    element.SetAttribute("list", "true");
+                    interfaces = _document.DocumentElement.AppendChild(element);
+                }
+                var entryIndex = 0;
+                foreach (XmlNode node in interfaces.SelectNodes("genxml"))
+                {
+                    if (entryIndex < entries.Count)
+                    {
+                        interfaces.ReplaceChild(entries[entryIndex], node);
+                        entryIndex += 1;
+                    }
+                    else
+                    {
+                        interfaces.RemoveChild(node);
+                    }
+                }
+                while (entryIndex < entries.Count)
+                {
+                    interfaces.AppendChild(entries[entryIndex]);
+                    entryIndex += 1;
+                }
+
+                var temporaryPath = _filePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+                try
+                {
+                    var settings = new XmlWriterSettings
+                    {
+                        Encoding = _encoding,
+                        Indent = false,
+                        NewLineHandling = NewLineHandling.None,
+                        OmitXmlDeclaration = !(_document.FirstChild is XmlDeclaration)
+                    };
+                    using (var writer = XmlWriter.Create(temporaryPath, settings))
+                    {
+                        _document.Save(writer);
+                    }
+                    var savedRevision = GetRevision(File.ReadAllBytes(temporaryPath));
+                    if (GetRevision(File.ReadAllBytes(_filePath)) != _revision)
+                    {
+                        throw new InvalidOperationException("The system-active.rules file changed while saving. Reopen the editor before saving again.");
+                    }
+                    File.Replace(temporaryPath, _filePath, _filePath + ".bak");
+                    _revision = savedRevision;
+                }
+                finally
+                {
+                    if (File.Exists(temporaryPath))
+                    {
+                        File.Delete(temporaryPath);
+                    }
+                }
+                LoadForm(_revision);
+            }
+        }
+
+        private static void SetField(SimplisityInfo item, string xpath, string value)
+        {
+            if (item.GetXmlProperty(xpath) != value)
+            {
+                item.SetXmlProperty(xpath, value);
+            }
+        }
+
+        private static string GetRevision(byte[] bytes)
+        {
+            using (var hash = SHA256.Create())
+            {
+                return Convert.ToBase64String(hash.ComputeHash(bytes));
+            }
+        }
+    }
+}

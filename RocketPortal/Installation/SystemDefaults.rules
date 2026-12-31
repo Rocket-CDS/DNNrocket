@@ -116,9 +116,25 @@
 	  <command>
 		  <cmd>portal_systemrules</cmd>
 		  <action>true</action>
-	  </command>	  
+	  </command>
 	  <command>
-      <cmd>portal_save</cmd>
+		  <cmd>portal_systemrules_save</cmd>
+		  <action>true</action>
+	  </command>
+	  <command>
+		  <cmd>portal_systemrules_add</cmd>
+		  <action>true</action>
+	  </command>
+	  <command>
+		  <cmd>portal_systemrules_copy</cmd>
+		  <action>true</action>
+	  </command>
+	  <command>
+		  <cmd>portal_systemrules_reset</cmd>
+		  <action>true</action>
+	  </command>
+	  <command>
+	  <cmd>portal_save</cmd>
       <action>true</action>
     </command>
     <command>

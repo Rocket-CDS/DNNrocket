@@ -224,4 +224,43 @@ The assembly that will be executed should be installed into the bin folder and t
   <data name="externalapi.Text" xml:space="preserve">
     <value>External API Keys</value>
   </data>
+  <data name="interfaces.Text" xml:space="preserve">
+    <value>Interfaces</value>
+  </data>
+  <data name="interfacegroup.Text" xml:space="preserve">
+    <value>Navigation group</value>
+  </data>
+  <data name="onmenu.Text" xml:space="preserve">
+    <value>On menu</value>
+  </data>
+  <data name="interfaceaccess.Text" xml:space="preserve">
+    <value>Role access</value>
+  </data>
+  <data name="interfaceaccessvalues.Text" xml:space="preserve">
+    <value>None,Allow,Block,Force block</value>
+  </data>
+  <data name="interfaceallaccessvalues.Text" xml:space="preserve">
+    <value>None,Allow,Host only</value>
+  </data>
+  <data name="systemruleshelp.Text" xml:space="preserve">
+    <value>Edits apply to all portals using this system. Only interfaces defined in system-active.rules are shown; inherited and plugin interfaces are not copied into it. Add, Copy and Delete are not written until Save. Providers, groups, indexes and other settings are preserved. The installed system.rules defaults are not changed.</value>
+  </data>
+  <data name="systemrulesconfirm.Text" xml:space="preserve">
+    <value>Save interface changes to system-active.rules for all portals using this system?</value>
+  </data>
+  <data name="systemrulesreloadconfirm.Text" xml:space="preserve">
+    <value>Discard unsaved interface changes and reload the file?</value>
+  </data>
+  <data name="systemrulessaved.Text" xml:space="preserve">
+    <value>Interfaces saved. The previous file is backed up as system-active.rules.bak. System caches have been cleared; reload the page to refresh navigation.</value>
+  </data>
+  <data name="systemrulesreset.Text" xml:space="preserve">
+    <value>Reset to installed</value>
+  </data>
+  <data name="systemrulesresetconfirm.Text" xml:space="preserve">
+    <value>Replace the ENTIRE system-active.rules file with the installed system.rules defaults? This immediately resets interfaces, providers, groups, indexes and all other settings for every portal using this system. Unsaved edits will be discarded. The current active file will be backed up as system-active.rules.bak.</value>
+  </data>
+  <data name="systemrulesresetdone.Text" xml:space="preserve">
+    <value>The entire active rules file has been restored from the installed system.rules defaults. The previous active file is backed up as system-active.rules.bak. System caches have been cleared; reload the page to refresh navigation.</value>
+  </data>
 </root>

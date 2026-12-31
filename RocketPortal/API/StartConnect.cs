@@ -182,6 +182,18 @@ namespace RocketPortal.API
                 case "portal_systemrules":
                     strOut = GetSystemRules();
                     break;
+                case "portal_systemrules_save":
+                    strOut = GetSystemRules("save");
+                    break;
+                case "portal_systemrules_add":
+                    strOut = GetSystemRules("add");
+                    break;
+                case "portal_systemrules_copy":
+                    strOut = GetSystemRules("copy");
+                    break;
+                case "portal_systemrules_reset":
+                    strOut = GetSystemRules("reset");
+                    break;
             }
 
 
@@ -272,13 +284,6 @@ namespace RocketPortal.API
         private string ActiveSystemPanel()
         {
             var razorTempl = _appThemeSystem.GetTemplate("ActiveSystemPanel.cshtml");
-            var pr = RenderRazorUtils.RazorProcessData(razorTempl, _portalData, null, _passSettings, _sessionParams, true);
-            if (pr.StatusCode != "00") return pr.ErrorMsg;
-            return pr.RenderedText;
-        }
-        private string GetSystemRules()
-        {
-            var razorTempl = _appThemeSystem.GetTemplate("SystemRules.cshtml");
             var pr = RenderRazorUtils.RazorProcessData(razorTempl, _portalData, null, _passSettings, _sessionParams, true);
             if (pr.StatusCode != "00") return pr.ErrorMsg;
             return pr.RenderedText;

@@ -23,11 +23,14 @@ namespace DNNrocketAPI.Components
         private SimplisityRecord GetConfig()
         {
             Record = new SimplisityRecord();
-            var fileStr = FileUtils.ReadFile(SystemMapPath + "\\system.rules"); 
+            var defaultSystemRulesMapPath = SystemMapPath + "\\system.rules";
+            var activeSystemRulesMapPath = SystemMapPath + "\\system-active.rules";
+            if (!File.Exists(activeSystemRulesMapPath)) File.Copy(defaultSystemRulesMapPath, activeSystemRulesMapPath);
+            var fileStr = FileUtils.ReadFile(activeSystemRulesMapPath);
 
             // WE do not have a portalid to get the correct portal in the Scheduler.
             //if (fileStr == "") fileStr = FileUtils.ReadFile(PortalUtils.HomeDirectoryMapPath().TrimEnd('\\') + "\\system.rules");
-            
+
             if (fileStr != "")
             {
                 Record.XMLData = fileStr;

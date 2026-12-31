@@ -46,8 +46,18 @@ namespace DNNrocketAPI.Components
 
                     _instances.Add(systemKey, systemData);
                 }
+                return _instances[systemKey];
             }
-            return _instances[systemKey];
+        }
+        public static void ClearCache()
+        {
+            lock (_lock)
+            {
+                if (_instances != null)
+                {
+                    _instances.Clear();
+                }
+            }
         }
         #endregion
         public SystemSingleton()
