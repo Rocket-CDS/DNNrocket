@@ -46,7 +46,7 @@ namespace RocketPortal.Components
                 { "relpath", "Relative path" },
                 { "onsystemkey", "Only on system key" }
             };
-            RoleFields = new Dictionary<string, string>
+            var standardRoles = new Dictionary<string, string>
             {
                 { "securityrolesadministrators", "Administrators" },
                 { "securityrolesmanager", "Manager" },
@@ -56,13 +56,18 @@ namespace RocketPortal.Components
                 { "securityrolessubscribers", "Subscribers" },
                 { "securityrolesall", "All users" }
             };
+            var presentRoles = new HashSet<string>(StringComparer.Ordinal);
             foreach (XmlNode role in _document.SelectNodes("genxml/interfacedata/genxml/radio/* | genxml/providerdata/genxml/radio/*"))
             {
-                if (role.Name.StartsWith("securityroles", StringComparison.Ordinal) && !RoleFields.ContainsKey(role.Name))
-                {
-                    RoleFields.Add(role.Name, role.Name.Substring("securityroles".Length));
-                }
+                if (role.Name.StartsWith("securityroles", StringComparison.Ordinal)) presentRoles.Add(role.Name);
             }
+            RoleFields = new Dictionary<string, string>();
+            var hasRecords = _document.SelectSingleNode("genxml/interfacedata/genxml | genxml/providerdata/genxml") != null;
+            foreach (var role in standardRoles)
+            {
+                if (!hasRecords || presentRoles.Remove(role.Key)) RoleFields.Add(role.Key, role.Value);
+            }
+            foreach (var key in presentRoles) RoleFields.Add(key, key.Substring("securityroles".Length));
             LoadForm(_revision);
         }
 
@@ -76,6 +81,8 @@ namespace RocketPortal.Components
             FormInfo = new SimplisityInfo();
             FormInfo.SetXmlProperty("genxml/hidden/rulesrevision", revision);
             FormInfo.SetXmlProperty("genxml/hidden/ruleseditor", "true");
+            FormInfo.SetXmlProperty("genxml/hidden/rulesnewroles", "");
+            FormInfo.SetXmlProperty("genxml/hidden/rulesremovedroles", "");
             OtherSectionNames = new List<string>();
             _otherSectionNodes.Clear();
             foreach (XmlNode node in _document.DocumentElement.ChildNodes)
@@ -131,6 +138,103 @@ namespace RocketPortal.Components
                 throw new InvalidOperationException("The interface form was not submitted. Reopen the editor and try again.");
             }
             FormInfo = new SimplisityInfo(postInfo);
+            var removedRoles = FormInfo.GetXmlProperty("genxml/hidden/rulesremovedroles");
+            if (removedRoles != "")
+            {
+                foreach (var key in removedRoles.Split(','))
+                {
+                    if (!RoleFields.Remove(key))
+                    {
+                        throw new InvalidOperationException("A removed role reference is invalid. Reopen the editor and try again.");
+                    }
+                }
+            }
+            var pendingRoles = FormInfo.GetXmlProperty("genxml/hidden/rulesnewroles");
+            if (pendingRoles != "")
+            {
+                foreach (var key in pendingRoles.Split(','))
+                {
+                    ValidateRoleKey(key);
+                    if (RoleFields.ContainsKey(key))
+                    {
+                        throw new InvalidOperationException("A pending role reference already exists in this file. Reopen the editor and try again.");
+                    }
+                    RoleFields.Add(key, key.Substring("securityroles".Length));
+                }
+            }
+        }
+
+        public void AddRole(string roleName)
+        {
+            if (string.IsNullOrWhiteSpace(roleName))
+            {
+                throw new InvalidOperationException("Enter the DNN role name to add.");
+            }
+            var key = "securityroles" + roleName.Replace(" ", "").ToLowerInvariant();
+            ValidateRoleKey(key);
+            var removedRoles = FormInfo.GetXmlProperty("genxml/hidden/rulesremovedroles");
+            if (Array.IndexOf(removedRoles.Split(','), key) >= 0)
+            {
+                throw new InvalidOperationException("This role is marked for removal. Refresh to discard the removal before adding it again.");
+            }
+            if (RoleFields.ContainsKey(key))
+            {
+                throw new InvalidOperationException("This role reference already exists: " + key + ".");
+            }
+            RoleFields.Add(key, roleName.Trim());
+            var pendingRoles = FormInfo.GetXmlProperty("genxml/hidden/rulesnewroles");
+            FormInfo.SetXmlProperty("genxml/hidden/rulesnewroles", pendingRoles == "" ? key : pendingRoles + "," + key);
+            FormInfo.SetXmlProperty("genxml/textbox/rulesrolename", "");
+        }
+
+        public void RemoveRole(string key)
+        {
+            if (!RoleFields.ContainsKey(key))
+            {
+                throw new InvalidOperationException("Select an existing role reference to remove.");
+            }
+            RoleFields.Remove(key);
+            FormInfo.SetXmlProperty("genxml/dropdownlist/rulesremoverole", "");
+            var pending = new List<string>(FormInfo.GetXmlProperty("genxml/hidden/rulesnewroles").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries));
+            if (pending.Remove(key))
+            {
+                FormInfo.SetXmlProperty("genxml/hidden/rulesnewroles", string.Join(",", pending));
+            }
+            else
+            {
+                var removed = FormInfo.GetXmlProperty("genxml/hidden/rulesremovedroles");
+                FormInfo.SetXmlProperty("genxml/hidden/rulesremovedroles", removed == "" ? key : removed + "," + key);
+            }
+        }
+
+        private void RemoveRoleFields(SimplisityInfo item)
+        {
+            var removed = new HashSet<string>(FormInfo.GetXmlProperty("genxml/hidden/rulesremovedroles").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries), StringComparer.Ordinal);
+            var radio = item.XMLDoc.SelectSingleNode("genxml/radio");
+            if (radio == null) return;
+            var node = radio.FirstChild;
+            while (node != null)
+            {
+                var next = node.NextSibling;
+                if (node.NodeType == XmlNodeType.Element && removed.Contains(node.Name)) radio.RemoveChild(node);
+                node = next;
+            }
+        }
+
+        private static void ValidateRoleKey(string key)
+        {
+            if (!key.StartsWith("securityroles", StringComparison.Ordinal) || key.Length == "securityroles".Length || key != key.ToLowerInvariant())
+            {
+                throw new InvalidOperationException("The role name must produce a valid XML field name.");
+            }
+            try
+            {
+                XmlConvert.VerifyNCName(key);
+            }
+            catch (XmlException ex)
+            {
+                throw new InvalidOperationException("The role name contains characters that cannot be used in a system rules XML field.", ex);
+            }
         }
 
         public static void ResetToInstalled(string activeRulesPath)
@@ -274,6 +378,18 @@ namespace RocketPortal.Components
                 if (FormInfo.GetXmlProperty("genxml/hidden/rulesrevision") != _revision || GetRevision(File.ReadAllBytes(_filePath)) != _revision)
                 {
                     throw new InvalidOperationException("The active rules file has changed since this editor was opened. Reopen the editor before saving.");
+                }
+                if (FormInfo.GetXmlProperty("genxml/hidden/rulesnewroles") != "")
+                {
+                    var hasRows = FormInfo.GetList("rulesinterfaces").Count > 0;
+                    foreach (var provider in FormInfo.GetList("rulesprovidersonly"))
+                    {
+                        if (!provider.GetXmlPropertyBool("genxml/hidden/rulesdeleted")) hasRows = true;
+                    }
+                    if (!hasRows)
+                    {
+                        throw new InvalidOperationException("Add an interface or provider before saving a new role reference.");
+                    }
                 }
 
                 var otherUpdates = new List<XmlNode>();
@@ -419,6 +535,7 @@ namespace RocketPortal.Components
                         }
                         SetField(provider, "genxml/radio/" + role, value);
                     }
+                    RemoveRoleFields(provider);
                     var providerNode = _document.ImportNode(provider.XMLDoc.DocumentElement, true);
                     if (originalKey != "") providerUpdates.Add(originalKey, providerNode);
                     else providerAdds.Add(providerNode);
@@ -487,6 +604,7 @@ namespace RocketPortal.Components
                         }
                         SetField(item, "genxml/radio/" + role, value);
                     }
+                    RemoveRoleFields(item);
                     entries.Add(_document.ImportNode(item.XMLDoc.DocumentElement, true));
                     if (post.GetXmlPropertyBool("genxml/checkbox/rulesprovider"))
                     {
@@ -522,6 +640,7 @@ namespace RocketPortal.Components
                         {
                             SetField(provider, "genxml/radio/" + role, item.GetXmlProperty("genxml/radio/" + role));
                         }
+                        RemoveRoleFields(provider);
                         var providerNode = _document.ImportNode(provider.XMLDoc.DocumentElement, true);
                         if (originalKey != "" && providers.ContainsKey(originalKey))
                         {

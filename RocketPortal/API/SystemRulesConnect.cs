@@ -63,7 +63,10 @@ namespace RocketPortal.API
                     editor.UsePostedForm(_postInfo);
                     if (action == "add")
                     {
-                        if (_paramInfo.GetXmlProperty("genxml/hidden/rulesitemtype") == "provider") editor.AddProviderOnly();
+                        var itemType = _paramInfo.GetXmlProperty("genxml/hidden/rulesitemtype");
+                        if (itemType == "role") editor.AddRole(_postInfo.GetXmlProperty("genxml/textbox/rulesrolename"));
+                        else if (itemType == "removerole") editor.RemoveRole(_postInfo.GetXmlProperty("genxml/dropdownlist/rulesremoverole"));
+                        else if (itemType == "provider") editor.AddProviderOnly();
                         else editor.AddInterface();
                     }
                     else if (action == "copy")

@@ -242,6 +242,12 @@ The assembly that will be executed should be installed into the bin folder and t
   <data name="interfaceallaccessvalues.Text" xml:space="preserve">
     <value>None,Allow,Host only</value>
   </data>
+  <data name="rulesaddrole.Text" xml:space="preserve"><value>Add a role reference</value></data>
+  <data name="rulesrole.Text" xml:space="preserve"><value>role</value></data>
+  <data name="rulesrolename.Text" xml:space="preserve"><value>DNN role name</value></data>
+  <data name="rulesaddrolehelp.Text" xml:space="preserve"><value>Enter an existing DNN role name, then add it to the access choices for interfaces and providers in this file. Choose each entry's access and Save. New choices default to None. This does not create or change a DNN role. At least one interface or provider is needed to store the reference.</value></data>
+  <data name="rulesremoverole.Text" xml:space="preserve"><value>Remove role reference</value></data>
+  <data name="rulesremoveroleconfirm.Text" xml:space="preserve"><value>Remove this role reference from every interface and provider in the selected file when saved? Access may change. The DNN role will not be deleted.</value></data>
   <data name="systemruleshelp.Text" xml:space="preserve">
     <value>Edits apply to all portals using this system. Only entries in the selected file are shown; inherited and other plugin entries remain in their own files. Changes are not written until Save. Installed defaults are not changed.</value>
   </data>
@@ -290,6 +296,7 @@ The assembly that will be executed should be installed into the bin folder and t
   <data name="rulessqlindexheading.Text" xml:space="preserve"><value>SQL indexes</value></data>
   <data name="rulessqlindexhelp.Text" xml:space="preserve"><value>Define record fields indexed for searching and sorting. Each entry identifies a system, index reference, XML path and record type.</value></data>
   <data name="rulessectioninvalid.Text" xml:space="preserve"><value>This section could not be displayed because its XML is invalid. No changes were made to it.</value></data>
+  <data name="rulesbooleaninvalid.Text" xml:space="preserve"><value>This setting must contain true or false to display a checkbox. Its current contents will be preserved.</value></data>
   <data name="rulessectionunsupported.Text" xml:space="preserve"><value>This setting contains structured data and cannot be edited here. Its contents will be preserved.</value></data>
   <data name="rulessectionvalue.Text" xml:space="preserve"><value>Value</value></data>
   <data name="rulessectiondeleteconfirm.Text" xml:space="preserve"><value>Remove this entry when the rules are saved?</value></data>

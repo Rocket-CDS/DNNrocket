@@ -343,7 +343,15 @@ change which entries are used or cause duplicate-group errors.
 - Interfaces appear as compact accordion rows showing the interface key and default command.
   Expand a row to edit it; existing rows start collapsed and new entries open for editing.
 - Edit routing fields, Material icon, navigation group, active/on-menu flags, and role access.
-- Existing custom `securityroles...` fields are included in the access editor.
+- Existing custom `securityroles...` fields are included in the access editor. **Add a role reference**
+  accepts a DNN role name and adds a choice to every interface and provider-only access editor for the
+  selected file. Spaces are removed and the name lowercased as in runtime lookup; for example, `Client Editor`
+  becomes `securityrolesclienteditor`. Duplicate or invalid XML field names are rejected. The new choice
+  defaults to `None` and is written to the records on Save; paired providers inherit the interface value.
+  At least one interface or provider must remain to store it. Removing a role reference removes its XML
+  field from every interface and provider in the selected file on Save, potentially changing access; refresh
+  discards unsaved removal. Existing files show roles present in their records, rather than automatically
+  restoring removed standard roles. These actions do not create, modify or delete any DNN role.
 - Copy duplicates an interface's current form values, including role access, into a new expanded entry.
   The key receives a unique `_copy` suffix; edit it and any other values as required. Unexposed source
   interface fields are preserved when the copy is saved, and the original interface remains unchanged.
@@ -365,8 +373,12 @@ change which entries are used or cause duplicate-group errors.
   type, sort order and access values, then writes both lists. Refresh discards unsaved edits.
 - **Navigation groups**, **Provider types**, and **SQL indexes** each have their own section with
   an explanation and row editor. Add or remove entries there; unexposed XML fields are preserved.
-  **System settings** provides controls for scalar settings. Unrecognized structured sections remain
-  unchanged. Absent standard settings and lists are created only when edited.
+  **System settings** shows scalar fields without accordions, in four columns on large screens.
+  System-level `active`, `plugin` and `logtracking` use checkboxes grouped together at the bottom
+  of the section. An absent or empty `active` displays as checked, matching the runtime default;
+  absent `plugin` and `logtracking` are unchecked. Opening the form does not create or change these
+  XML fields; changing a checkbox writes `true` or `false` on Save.
+  Unrecognized structured sections remain unchanged. Absent standard settings and lists are created only when edited.
 - Advanced XML is not shown in the editor. The editor validates list attributes and required fields
   before writing. Changes to the system key can affect system loading; review them carefully.
   Unexposed interface and provider fields remain preserved. Existing interface `providertype` values
