@@ -15,6 +15,7 @@ namespace RocketPortal.Components
         private readonly XmlDocument _document;
         private readonly Encoding _encoding;
         private string _revision;
+        private readonly List<XmlNode> _otherSectionNodes = new List<XmlNode>();
 
         public SystemRulesEditor(string filePath)
         {
@@ -68,12 +69,31 @@ namespace RocketPortal.Components
         public SimplisityInfo FormInfo { get; private set; }
         public Dictionary<string, string> TextFields { get; private set; }
         public Dictionary<string, string> RoleFields { get; private set; }
+        public List<string> OtherSectionNames { get; private set; }
 
         private void LoadForm(string revision)
         {
             FormInfo = new SimplisityInfo();
             FormInfo.SetXmlProperty("genxml/hidden/rulesrevision", revision);
             FormInfo.SetXmlProperty("genxml/hidden/ruleseditor", "true");
+            OtherSectionNames = new List<string>();
+            _otherSectionNodes.Clear();
+            foreach (XmlNode node in _document.DocumentElement.ChildNodes)
+            {
+                if (node.NodeType != XmlNodeType.Element || node.Name == "interfacedata" || node.Name == "providerdata") continue;
+                OtherSectionNames.Add(node.Name);
+                _otherSectionNodes.Add(node);
+                FormInfo.SetXmlProperty("genxml/rulessections/section" + (_otherSectionNodes.Count - 1), GeneralUtils.EnCode(node.OuterXml));
+            }
+            foreach (var name in new[] { "systemkey", "systemname", "basesystemkey", "plugin", "active", "icon", "databasetable", "logtracking", "releasenumber", "groupsdata", "provtypesdata", "sqlindex" })
+            {
+                if (!OtherSectionNames.Contains(name))
+                {
+                    OtherSectionNames.Add(name);
+                    _otherSectionNodes.Add(null);
+                    FormInfo.SetXmlProperty("genxml/rulessections/section" + (_otherSectionNodes.Count - 1), "");
+                }
+            }
             var providers = GetProviders();
             var paired = new HashSet<string>(StringComparer.Ordinal);
             foreach (XmlNode node in _document.SelectNodes("genxml/interfacedata/genxml"))
@@ -250,6 +270,71 @@ namespace RocketPortal.Components
                 if (FormInfo.GetXmlProperty("genxml/hidden/rulesrevision") != _revision || GetRevision(File.ReadAllBytes(_filePath)) != _revision)
                 {
                     throw new InvalidOperationException("The system-active.rules file has changed since this editor was opened. Reopen the editor before saving.");
+                }
+
+                var otherUpdates = new List<XmlNode>();
+                for (var index = 0; index < _otherSectionNodes.Count; index++)
+                {
+                    var path = "genxml/rulessections/section" + index;
+                    if (FormInfo.XMLDoc.SelectSingleNode(path) == null)
+                    {
+                        throw new InvalidOperationException("The rules sections were not fully submitted. Reopen the editor and try again.");
+                    }
+                    var xml = GeneralUtils.DeCode(FormInfo.GetXmlProperty(path));
+                    var original = _otherSectionNodes[index];
+                    if ((original == null && string.IsNullOrWhiteSpace(xml)) || (original != null && xml == original.OuterXml))
+                    {
+                        otherUpdates.Add(null);
+                        continue;
+                    }
+                    if (string.IsNullOrWhiteSpace(xml))
+                    {
+                        throw new InvalidOperationException("Section '" + OtherSectionNames[index] + "' cannot be blank. Provide a complete XML element.");
+                    }
+                    var section = new XmlDocument { PreserveWhitespace = true, XmlResolver = null };
+                    try
+                    {
+                        using (var text = new StringReader(xml))
+                        using (var reader = XmlReader.Create(text, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null }))
+                        {
+                            section.Load(reader);
+                        }
+                    }
+                    catch (XmlException ex)
+                    {
+                        throw new InvalidOperationException("Invalid XML in section '" + OtherSectionNames[index] + "': " + ex.Message, ex);
+                    }
+                    if (section.DocumentElement == null || section.DocumentElement.Name != OtherSectionNames[index])
+                    {
+                        throw new InvalidOperationException("Section '" + OtherSectionNames[index] + "' must contain one element with the same name.");
+                    }
+                    if (OtherSectionNames[index] == "systemkey" && string.IsNullOrWhiteSpace(section.DocumentElement.InnerText))
+                    {
+                        throw new InvalidOperationException("The system key cannot be empty.");
+                    }
+                    var sectionName = OtherSectionNames[index];
+                    if (sectionName == "groupsdata" || sectionName == "provtypesdata" || sectionName == "sqlindex")
+                    {
+                        if (section.DocumentElement.GetAttribute("list") != "true")
+                        {
+                            throw new InvalidOperationException("Section '" + sectionName + "' must have list=\"true\".");
+                        }
+                        var required = sectionName == "groupsdata" ? new[] { "textbox/groupref" }
+                            : sectionName == "provtypesdata" ? new[] { "textbox/provtypes" }
+                            : new[] { "systemkey", "ref", "xpath", "typecode" };
+                        foreach (XmlNode row in section.DocumentElement.SelectNodes("genxml"))
+                        {
+                            foreach (var field in required)
+                            {
+                                var value = row.SelectSingleNode(field);
+                                if (value == null || string.IsNullOrWhiteSpace(value.InnerText))
+                                {
+                                    throw new InvalidOperationException("Section '" + sectionName + "' has an entry missing '" + field + "'.");
+                                }
+                            }
+                        }
+                    }
+                    otherUpdates.Add(_document.ImportNode(section.DocumentElement, true));
                 }
 
                 var originals = new Dictionary<string, XmlNode>(StringComparer.Ordinal);
@@ -445,6 +530,12 @@ namespace RocketPortal.Components
                     }
                 }
 
+                for (var index = 0; index < otherUpdates.Count; index++)
+                {
+                    if (otherUpdates[index] == null) continue;
+                    if (_otherSectionNodes[index] == null) _document.DocumentElement.AppendChild(otherUpdates[index]);
+                    else _document.DocumentElement.ReplaceChild(otherUpdates[index], _otherSectionNodes[index]);
+                }
                 var interfaces = _document.SelectSingleNode("genxml/interfacedata");
                 if (interfaces == null)
                 {

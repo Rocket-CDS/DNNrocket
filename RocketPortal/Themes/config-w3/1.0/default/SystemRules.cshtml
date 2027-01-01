@@ -14,6 +14,17 @@
 }
 <!--inject-->
 <div class="w3-row w3-margin-top w3-margin-bottom">
+
+
+    <div class="w3-bar w3-margin-bottom">
+        <button type="button" class="w3-button w3-theme-action simplisity_click" s-confirm="@ResourceKey("RP.systemrulesconfirm")" s-cmd="portal_systemrules_save" s-post="#systemrulesform" s-list=".rulesinterfaces,.rulesprovidersonly" s-return=".systemrulespopup" s-fields='{"portalid":"@portalData.PortalId","rulessystemkey":"@system.SystemKey"}'>@ButtonText(ButtonTypes.save)</button>
+        <button type="button" class="w3-button simplisity_confirmclick" s-confirm="@ResourceKey("RP.systemrulesreloadconfirm")" s-cmd="portal_systemrules" s-return=".systemrulespopup" s-fields='{"portalid":"@portalData.PortalId","rulessystemkey":"@system.SystemKey"}'>@ButtonText(ButtonTypes.refresh)</button>
+        <button type="button" class="w3-button w3-text-red w3-right simplisity_confirmclick" s-confirm="@ResourceKey("RP.systemrulesresetconfirm")" s-cmd="portal_systemrules_reset" s-return=".systemrulespopup" s-fields='{"portalid":"@portalData.PortalId","rulessystemkey":"@system.SystemKey"}'>@ButtonIcon(ButtonTypes.reset) @ResourceKey("RP.systemrulesreset")</button>
+    </div>
+
+    <div class="w3-panel w3-pale-yellow w3-padding w3-leftbar w3-border-yellow "><p>@ResourceKey("RP.systemruleshelp")</p></div>
+    <p><code>@(system.SystemRelPath + "/system-active.rules")</code></p>
+
     @if (!String.IsNullOrEmpty(error))
     {
         <div class="w3-panel w3-pale-red w3-padding w3-leftbar w3-border-red" role="alert"><p>@error</p></div>
@@ -31,15 +42,11 @@
         var info = editor.FormInfo;
         var row = 0;
         <h3>@system.SystemName - @ResourceKey("RP.interfaces")</h3>
-        <p><code>@(system.SystemRelPath + "/system-active.rules")</code></p>
-        <div class="w3-panel w3-pale-yellow w3-padding w3-leftbar w3-border-yellow "><p>@ResourceKey("RP.systemruleshelp")</p></div>
 
-        <div class="w3-bar w3-margin-bottom">
-            <button type="button" class="w3-button w3-theme-action simplisity_confirmclick" s-confirm="@ResourceKey("RP.systemrulesconfirm")" s-cmd="portal_systemrules_save" s-post="#systemrulesform" s-list=".rulesinterfaces,.rulesprovidersonly" s-return=".systemrulespopup" s-fields='{"portalid":"@portalData.PortalId","rulessystemkey":"@system.SystemKey"}'>@ButtonText(ButtonTypes.save)</button>
-            <button type="button" class="w3-button simplisity_click" s-cmd="portal_systemrules_add" s-post="#systemrulesform" s-list=".rulesinterfaces,.rulesprovidersonly" s-return=".systemrulespopup" s-fields='{"portalid":"@portalData.PortalId","rulessystemkey":"@system.SystemKey"}'>@ButtonText(ButtonTypes.add)</button>
-            <button type="button" class="w3-button simplisity_confirmclick" s-confirm="@ResourceKey("RP.systemrulesreloadconfirm")" s-cmd="portal_systemrules" s-return=".systemrulespopup" s-fields='{"portalid":"@portalData.PortalId","rulessystemkey":"@system.SystemKey"}'>@ButtonText(ButtonTypes.refresh)</button>
-            <button type="button" class="w3-button w3-text-red w3-right simplisity_confirmclick" s-confirm="@ResourceKey("RP.systemrulesresetconfirm")" s-cmd="portal_systemrules_reset" s-return=".systemrulespopup" s-fields='{"portalid":"@portalData.PortalId","rulessystemkey":"@system.SystemKey"}'>@ButtonIcon(ButtonTypes.reset) @ResourceKey("RP.systemrulesreset")</button>
-        </div>
+    <div class="w3-bar w3-margin-bottom">
+        <button type="button" class="w3-button simplisity_click" s-cmd="portal_systemrules_add" s-post="#systemrulesform" s-list=".rulesinterfaces,.rulesprovidersonly" s-return=".systemrulespopup" s-fields='{"portalid":"@portalData.PortalId","rulessystemkey":"@system.SystemKey"}'>@ButtonText(ButtonTypes.add)</button>
+    </div>
+
         <div id="systemrulesform">
             @HiddenField(info, "genxml/hidden/rulesrevision")
             @HiddenField(info, "genxml/hidden/ruleseditor")
@@ -209,6 +216,54 @@
                     }
                 </ul>
             </div>
+            @foreach (var listName in new[] { "groupsdata", "provtypesdata", "sqlindex" })
+            {
+                var titleKey = listName == "groupsdata" ? "RP.rulesgroupsheading" : listName == "provtypesdata" ? "RP.rulesprovtypesheading" : "RP.rulessqlindexheading";
+                var helpKey = listName == "groupsdata" ? "RP.rulesgroupshelp" : listName == "provtypesdata" ? "RP.rulesprovtypeshelp" : "RP.rulessqlindexhelp";
+                <section class="w3-margin-top">
+                    <h3>@ResourceKey(titleKey)</h3>
+                    <p>@ResourceKey(helpKey)</p>
+                    @for (var sectionIndex = 0; sectionIndex < editor.OtherSectionNames.Count; sectionIndex++)
+                    {
+                        if (editor.OtherSectionNames[sectionIndex] == listName)
+                        {
+                            var sectionPath = "genxml/rulessections/section" + sectionIndex;
+                            <div class="rules-other-section" data-section="@listName">
+                                @HiddenField(info, sectionPath, "class='rules-section-post'")
+                                <textarea hidden aria-hidden="true" s-update="ignore" class="rules-section-xml">@(new RazorEngine.Text.RawString(System.Web.HttpUtility.HtmlEncode(Simplisity.GeneralUtils.DeCode(info.GetXmlProperty(sectionPath)))))</textarea>
+                                <div class="rules-section-fields"></div>
+                                <button type="button" class="w3-button w3-margin-top" onclick="systemRulesAddSectionRow(this);">@ButtonText(ButtonTypes.add)</button>
+                                <div class="rules-section-error w3-text-red" role="alert"></div>
+                            </div>
+                        }
+                    }
+                </section>
+            }
+            <section class="w3-margin-top">
+                <h3>@ResourceKey("RP.rulesothersections")</h3>
+                <p>@ResourceKey("RP.rulesotherhelp")</p>
+                @for (var sectionIndex = 0; sectionIndex < editor.OtherSectionNames.Count; sectionIndex++)
+                {
+                    var sectionName = editor.OtherSectionNames[sectionIndex];
+                    if (sectionName != "groupsdata" && sectionName != "provtypesdata" && sectionName != "sqlindex")
+                    {
+                        var sectionPath = "genxml/rulessections/section" + sectionIndex;
+                        <details class="w3-border w3-margin-bottom rules-other-section" data-section="@sectionName">
+                            <summary class="w3-padding w3-light-grey w3-hover-grey" style="cursor:pointer;"><strong>@sectionName</strong></summary>
+                            <div class="w3-padding">
+                                @if (sectionName == "plugin")
+                                {
+                                    <p>@ResourceKey("RP.rulessystempluginhelp")</p>
+                                }
+                                @HiddenField(info, sectionPath, "class='rules-section-post'")
+                                <textarea hidden aria-hidden="true" s-update="ignore" class="rules-section-xml">@(new RazorEngine.Text.RawString(System.Web.HttpUtility.HtmlEncode(Simplisity.GeneralUtils.DeCode(info.GetXmlProperty(sectionPath)))))</textarea>
+                                <div class="rules-section-fields"></div>
+                                <div class="rules-section-error w3-text-red" role="alert"></div>
+                            </div>
+                        </details>
+                    }
+                }
+            </section>
         </div>
     }
 </div>
@@ -243,4 +298,101 @@
         row.find('[s-xpath="genxml/hidden/rulesdeleted"]').val('true');
         row.hide();
     }
+    function systemRulesSyncSection(textarea) {
+        $(textarea).closest('.rules-other-section').find('.rules-section-post').val(simplisity_encode(textarea.value));
+    }
+    function systemRulesSectionFields(name) {
+        if (name === 'groupsdata') return [['textbox/groupref', '@ResourceKeyJS("RP.rulesgroupref")'], ['textbox/groupicon', '@ResourceKeyJS("RP.rulesgroupicon")']];
+        if (name === 'provtypesdata') return [['textbox/provtypes', '@ResourceKeyJS("RP.rulesprovidertype")'], ['textbox/provname', '@ResourceKeyJS("RP.rulesprovname")']];
+        if (name === 'sqlindex') return [['systemkey', '@ResourceKeyJS("RP.rulessystemkey")'], ['ref', '@ResourceKeyJS("RP.rulesindexref")'], ['xpath', 'XPath'], ['typecode', '@ResourceKeyJS("RP.rulesindextype")']];
+        return null;
+    }
+    function systemRulesSectionXml(textarea) {
+        var name = $(textarea).closest('.rules-other-section').attr('data-section');
+        var source = textarea.value.trim();
+        if (!source) source = '<' + name + (systemRulesSectionFields(name) ? ' list="true"' : '') + '/>';
+        var xml = new DOMParser().parseFromString(source, 'application/xml');
+        if (xml.getElementsByTagName('parsererror').length || xml.documentElement.nodeName !== name) return null;
+        return xml;
+    }
+    function systemRulesSectionChild(parent, name, create) {
+        for (var i = 0; i < parent.children.length; i++) {
+            if (parent.children[i].nodeName === name) return parent.children[i];
+        }
+        if (!create) return null;
+        var child = parent.ownerDocument.createElement(name);
+        parent.appendChild(child);
+        return child;
+    }
+    function systemRulesSectionValue(entry, path, value) {
+        var parts = path.split('/');
+        var node = entry;
+        for (var i = 0; i < parts.length; i++) {
+            node = systemRulesSectionChild(node, parts[i], value !== undefined);
+            if (!node) return '';
+        }
+        if (value !== undefined) node.textContent = value;
+        return node.textContent;
+    }
+    function systemRulesRenderSection(textarea) {
+        var section = $(textarea).closest('.rules-other-section');
+        var fields = systemRulesSectionFields(section.attr('data-section'));
+        var container = section.find('.rules-section-fields').empty();
+        var xml = systemRulesSectionXml(textarea);
+        section.find('.rules-section-error').text(xml ? '' : '@ResourceKeyJS("RP.rulessectioninvalid")');
+        if (!xml) return;
+        if (!fields) {
+            var nodes = Array.prototype.slice.call(xml.documentElement.childNodes);
+            if (nodes.every(function (node) { return node.nodeType === 3 || node.nodeType === 4; })) {
+                $('<label></label>').text('@ResourceKeyJS("RP.rulessectionvalue")').appendTo(container);
+                $('<input type="text" class="w3-input w3-border">').val(xml.documentElement.textContent).on('input', function () {
+                    xml.documentElement.textContent = this.value;
+                    textarea.value = new XMLSerializer().serializeToString(xml.documentElement);
+                    systemRulesSyncSection(textarea);
+                }).appendTo(container);
+            }
+            else {
+                section.find('.rules-section-error').text('@ResourceKeyJS("RP.rulessectionunsupported")');
+            }
+            return;
+        }
+        var children = Array.prototype.slice.call(xml.documentElement.children);
+        children.forEach(function (entry) {
+            if (entry.nodeName !== 'genxml') return;
+            var row = $('<div class="w3-border w3-padding w3-margin-bottom"></div>');
+            var grid = $('<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;"></div>');
+            fields.forEach(function (field) {
+                var wrapper = $('<div></div>');
+                $('<label></label>').text(field[1]).appendTo(wrapper);
+                $('<input type="text" class="w3-input w3-border">').val(systemRulesSectionValue(entry, field[0])).on('input', function () {
+                    systemRulesSectionValue(entry, field[0], this.value);
+                    textarea.value = new XMLSerializer().serializeToString(xml.documentElement);
+                    systemRulesSyncSection(textarea);
+                }).appendTo(wrapper);
+                grid.append(wrapper);
+            });
+            row.append(grid);
+            $('<button type="button" class="w3-button w3-text-red w3-margin-top"></button>').text('@ResourceKeyJS("DNNrocket.delete")').on('click', function () {
+                if (!confirm('@ResourceKeyJS("RP.rulessectiondeleteconfirm")')) return;
+                entry.parentNode.removeChild(entry);
+                textarea.value = new XMLSerializer().serializeToString(xml.documentElement);
+                systemRulesSyncSection(textarea);
+                systemRulesRenderSection(textarea);
+            }).appendTo(row);
+            container.append(row);
+        });
+    }
+    function systemRulesAddSectionRow(button) {
+        var textarea = $(button).closest('.rules-other-section').find('.rules-section-xml')[0];
+        var xml = systemRulesSectionXml(textarea);
+        if (!xml) {
+            systemRulesRenderSection(textarea);
+            return;
+        }
+        xml.documentElement.appendChild(xml.createElement('genxml'));
+        textarea.value = new XMLSerializer().serializeToString(xml.documentElement);
+        systemRulesSyncSection(textarea);
+        systemRulesRenderSection(textarea);
+    }
+    $('#systemrulesform .rules-section-xml').each(function () { systemRulesRenderSection(this); });
 </script>

@@ -243,16 +243,16 @@ The assembly that will be executed should be installed into the bin folder and t
     <value>None,Allow,Host only</value>
   </data>
   <data name="systemruleshelp.Text" xml:space="preserve">
-    <value>Edits apply to all portals using this system. Only entries defined in system-active.rules are shown; inherited and plugin entries remain in their source files. Add, Copy and Delete are not written until Save. Groups, indexes and other settings are preserved. The installed system.rules defaults are not changed.</value>
+    <value>Edits apply to all portals using this system. Only entries defined in system-active.rules are shown; inherited and plugin entries remain in their source files. Changes are not written until Save. The installed system.rules defaults are not changed.</value>
   </data>
   <data name="systemrulesconfirm.Text" xml:space="preserve">
-    <value>Save interface and provider changes to system-active.rules for all portals using this system?</value>
+    <value>Save all system rules changes to system-active.rules for all portals using this system?</value>
   </data>
   <data name="systemrulesreloadconfirm.Text" xml:space="preserve">
-    <value>Discard unsaved interface and provider changes and reload the file?</value>
+    <value>Discard unsaved system rules changes and reload the file?</value>
   </data>
   <data name="systemrulessaved.Text" xml:space="preserve">
-    <value>Interfaces and providers saved. The previous file is backed up as system-active.rules.bak. System caches have been cleared; reload the page to refresh navigation.</value>
+    <value>System rules saved. The previous file is backed up as system-active.rules.bak. System caches have been cleared; reload the page to refresh navigation.</value>
   </data>
   <data name="systemrulesreset.Text" xml:space="preserve">
     <value>Reset to installed</value>
@@ -275,4 +275,23 @@ The assembly that will be executed should be installed into the bin folder and t
   <data name="rulesprovideronlydeleteconfirm.Text" xml:space="preserve"><value>Delete this provider when you save? This may stop backend commands or services.</value></data>
   <data name="rulesproviderremoveconfirm.Text" xml:space="preserve"><value>Remove this interface's paired provider when you save? This may stop backend commands or services.</value></data>
   <data name="rulesproviderdeleteconfirm.Text" xml:space="preserve"><value>Delete this interface and its paired provider when you save? This may stop backend commands or services.</value></data>
+  <data name="rulesothersections.Text" xml:space="preserve"><value>System settings</value></data>
+  <data name="rulesotherhelp.Text" xml:space="preserve"><value>These settings identify and configure the system. Changing a system key can affect system loading. All changes are saved together.</value></data>
+  <data name="rulessystempluginhelp.Text" xml:space="preserve"><value>Set to true when this entire system is a plugin of another system. Plugin systems are excluded from the installed-system list and their scheduled tasks are triggered by the parent system. This is separate from an individual provider's plugin type.</value></data>
+  <data name="rulesgroupsheading.Text" xml:space="preserve"><value>Navigation groups</value></data>
+  <data name="rulesgroupshelp.Text" xml:space="preserve"><value>Define navigation groups and their icons. Interfaces can refer to a group to organize menu entries.</value></data>
+  <data name="rulesprovtypesheading.Text" xml:space="preserve"><value>Provider types</value></data>
+  <data name="rulesprovtypeshelp.Text" xml:space="preserve"><value>Define provider type codes and names used to categorize providers, such as payment or shipping. These definitions do not themselves create providers.</value></data>
+  <data name="rulessqlindexheading.Text" xml:space="preserve"><value>SQL indexes</value></data>
+  <data name="rulessqlindexhelp.Text" xml:space="preserve"><value>Define record fields indexed for searching and sorting. Each entry identifies a system, index reference, XML path and record type.</value></data>
+  <data name="rulessectioninvalid.Text" xml:space="preserve"><value>This section could not be displayed because its XML is invalid. No changes were made to it.</value></data>
+  <data name="rulessectionunsupported.Text" xml:space="preserve"><value>This setting contains structured data and cannot be edited here. Its contents will be preserved.</value></data>
+  <data name="rulessectionvalue.Text" xml:space="preserve"><value>Value</value></data>
+  <data name="rulessectiondeleteconfirm.Text" xml:space="preserve"><value>Remove this entry when the rules are saved?</value></data>
+  <data name="rulesgroupref.Text" xml:space="preserve"><value>Group reference</value></data>
+  <data name="rulesgroupicon.Text" xml:space="preserve"><value>Group icon</value></data>
+  <data name="rulesprovname.Text" xml:space="preserve"><value>Provider type name</value></data>
+  <data name="rulessystemkey.Text" xml:space="preserve"><value>System key</value></data>
+  <data name="rulesindexref.Text" xml:space="preserve"><value>Index reference</value></data>
+  <data name="rulesindextype.Text" xml:space="preserve"><value>Type code</value></data>
 </root>

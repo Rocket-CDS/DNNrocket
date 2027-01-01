@@ -240,8 +240,8 @@ Host users always retain access. The current runtime rejects anonymous users bef
 Host users can open **Portal Detail > Systems > Interface** to edit the selected system's
 `system-active.rules` file using `RocketPortal/Themes/config-w3/1.0/default/SystemRules.cshtml`.
 If the active file is absent, it is copied from the installed `system.rules` defaults before editing.
-The editor reads the physical active file, not the merged runtime record. Its own `interfacedata`
-and `providerdata` entries are editable; entries contributed by a base system or plugin rules remain in their source files.
+The editor reads and edits the physical active file, not the merged runtime record. Entries contributed
+by a base system or plugin rules remain in their source files.
 
 - Interfaces appear as compact accordion rows showing the interface key and default command.
   Expand a row to edit it; existing rows start collapsed and new entries open for editing.
@@ -266,8 +266,14 @@ and `providerdata` entries are editable; entries contributed by a base system or
   Unknown source XML is retained when editing or copying an existing provider.
 - Add, Copy and Delete change the form only. Save validates keys, namespace/class, assembly, provider
   type, sort order and access values, then writes both lists. Refresh discards unsaved edits.
-- Groups, SQL indexes, other configuration, and unexposed interface and provider fields are preserved.
-  Existing interface `providertype` values are preserved; providers have a non-empty type.
+- **Navigation groups**, **Provider types**, and **SQL indexes** each have their own section with
+  an explanation and row editor. Add or remove entries there; unexposed XML fields are preserved.
+  **System settings** provides controls for scalar settings. Unrecognized structured sections remain
+  unchanged. Absent standard settings and lists are created only when edited.
+- Advanced XML is not shown in the editor. The editor validates list attributes and required fields
+  before writing. Changes to the system key can affect system loading; review them carefully.
+  Unexposed interface and provider fields remain preserved. Existing interface `providertype` values
+  are preserved; providers have a non-empty type.
 - Changes affect every portal using that file. A stale form cannot overwrite a file changed since opening.
 - Saving uses an atomic file replacement and keeps the previous version as `system-active.rules.bak`.
   The application identity needs write/replace permission in the module directory; failures appear in the popup and log.
