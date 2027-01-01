@@ -32,7 +32,7 @@ namespace RocketPortal.Components
             }
             if (_document.DocumentElement == null || _document.DocumentElement.Name != "genxml")
             {
-                throw new InvalidOperationException("The system-active.rules file must have a genxml root element.");
+                throw new InvalidOperationException("The active rules file must have a genxml root element.");
             }
 
             TextFields = new Dictionary<string, string>
@@ -135,9 +135,13 @@ namespace RocketPortal.Components
 
         public static void ResetToInstalled(string activeRulesPath)
         {
+            ResetToInstalled(activeRulesPath, Path.Combine(Path.GetDirectoryName(activeRulesPath), "system.rules"));
+        }
+
+        public static void ResetToInstalled(string activeRulesPath, string installedRulesPath)
+        {
             lock (FileLock)
             {
-                var installedRulesPath = Path.Combine(Path.GetDirectoryName(activeRulesPath), "system.rules");
                 var temporaryPath = activeRulesPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
                 try
                 {
@@ -269,7 +273,7 @@ namespace RocketPortal.Components
             {
                 if (FormInfo.GetXmlProperty("genxml/hidden/rulesrevision") != _revision || GetRevision(File.ReadAllBytes(_filePath)) != _revision)
                 {
-                    throw new InvalidOperationException("The system-active.rules file has changed since this editor was opened. Reopen the editor before saving.");
+                    throw new InvalidOperationException("The active rules file has changed since this editor was opened. Reopen the editor before saving.");
                 }
 
                 var otherUpdates = new List<XmlNode>();
@@ -602,7 +606,7 @@ namespace RocketPortal.Components
                     var savedRevision = GetRevision(File.ReadAllBytes(temporaryPath));
                     if (GetRevision(File.ReadAllBytes(_filePath)) != _revision)
                     {
-                        throw new InvalidOperationException("The system-active.rules file changed while saving. Reopen the editor before saving again.");
+                        throw new InvalidOperationException("The active rules file changed while saving. Reopen the editor before saving again.");
                     }
                     File.Replace(temporaryPath, _filePath, _filePath + ".bak");
                     _revision = savedRevision;

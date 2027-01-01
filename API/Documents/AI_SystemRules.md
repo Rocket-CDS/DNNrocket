@@ -43,8 +43,9 @@ Installing updated `system.rules` defaults does not replace an existing `system-
 
 ## Plugin Loading
 
-When a base system (e.g. `rocketintra`) loads, `SystemLimpet` also scans its own `Plugins/` sub-folder for `*.rules` files.  
-Each plugin's `.rules` file contributes its `providerdata`, `interfacedata`, and `groupsdata` entries directly into the base system's merged lists.  
+When a base system (e.g. `rocketintra`) loads, `SystemLimpet` scans each immediate subdirectory of its `Plugins` folder for `*.rules` files. It does not scan files directly in `Plugins` or deeper subdirectories. Each installed file is handled separately, including when a directory contains multiple rules files. If `<filename>.rules.active` exists, it is loaded instead of that installed file; otherwise the installed file is loaded. The `.active` and `.active.bak` files are not separately loaded by the `*.rules` scan.
+
+Each effective plugin rules file contributes its `providerdata`, `interfacedata`, and `groupsdata` entries directly into the base system's merged lists, and its `sqlindex` entries are registered. Other sections are not merged by this plugin scan.
 
 Additionally, when a system declares a `<basesystemkey>`, `SystemSingleton` merges all `interfacedata` entries from the base system into the plugin's own `InterfaceList`, enabling shared navigation.
 
@@ -240,8 +241,15 @@ Host users always retain access. The current runtime rejects anonymous users bef
 Host users can open **Portal Detail > Systems > Interface** to edit the selected system's
 `system-active.rules` file using `RocketPortal/Themes/config-w3/1.0/default/SystemRules.cshtml`.
 If the active file is absent, it is copied from the installed `system.rules` defaults before editing.
-The editor reads and edits the physical active file, not the merged runtime record. Entries contributed
-by a base system or plugin rules remain in their source files.
+The editor reads and edits one physical file, not the merged runtime record. The file selector also lists
+individual rules files in immediate plugin subdirectories. Opening one creates `<filename>.rules.active`
+from its installed file if absent; subsequent runtime loads use that copy. Switching files discards
+unsaved edits after confirmation. The editor does not follow linked plugin folders or rules files;
+it reports them as excluded from editing and conflict checks. Entries inherited from a base system
+or contributed by another plugin remain in their source files.
+Duplicate interface keys, provider keys and group references in the selected saved file and other
+host/plugin files are shown as warnings; unsaved form changes are checked after Save. Collisions can
+change which entries are used or cause duplicate-group errors.
 
 - Interfaces appear as compact accordion rows showing the interface key and default command.
   Expand a row to edit it; existing rows start collapsed and new entries open for editing.
@@ -275,19 +283,21 @@ by a base system or plugin rules remain in their source files.
   Unexposed interface and provider fields remain preserved. Existing interface `providertype` values
   are preserved; providers have a non-empty type.
 - Changes affect every portal using that file. A stale form cannot overwrite a file changed since opening.
-- Saving uses an atomic file replacement and keeps the previous version as `system-active.rules.bak`.
-  The application identity needs write/replace permission in the module directory; failures appear in the popup and log.
+- Saving uses an atomic file replacement and keeps the previous active file with a `.bak` suffix:
+  `system-active.rules.bak` for the system or `<filename>.rules.active.bak` for a plugin.
+  The application identity needs write/replace permission in the relevant directory; failures appear in the popup and log.
 - System singleton and framework caches are cleared after saving. Reload the page to refresh visible navigation.
-- The installed `system.rules` defaults are never edited. Updating those defaults leaves the existing active configuration intact;
-  new default interface changes must be applied explicitly to the active file when required.
-- **Reset to installed** asks for confirmation, then immediately replaces the entire active file with
-  the installed `system.rules` file, including providers, groups, indexes and all other settings.
+- Installed rules defaults are never edited. Updating them leaves existing active configurations intact;
+  new defaults must be applied explicitly to the active file when required.
+- **Reset to installed** asks for confirmation, then immediately replaces the entire selected active file with
+  its corresponding installed file, including providers, groups, indexes and all other settings.
   Unsaved form edits are discarded. The installed XML is validated before replacement; the previous
-  active file is backed up as `system-active.rules.bak`, caches are cleared, and the editor reloads.
+  active file is backed up with a `.bak` suffix, caches are cleared, and the editor reloads.
 
 The API commands are `portal_systemrules`, `portal_systemrules_add`, `portal_systemrules_copy`, `portal_systemrules_save`, and `portal_systemrules_reset`;
 all use RocketPortal's host-only command handler. The selected installed system is supplied as
-`rulessystemkey`; the client cannot supply an arbitrary file path.
+`rulessystemkey`; a plugin selector is resolved against the host's discovered files on the server.
+The client cannot supply an arbitrary file path.
 
 ---
 

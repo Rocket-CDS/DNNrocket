@@ -54,7 +54,7 @@ namespace DNNrocketAPI.Components
                         var files = Directory.GetFiles(dirSubPath, "*.rules");
                         foreach (var f in files)
                         {
-                            var fileStr2 = FileUtils.ReadFile(f);
+                            var fileStr2 = FileUtils.ReadFile(GetActivePluginRulesPath(f));
                             var sRec = new SimplisityRecord();
                             sRec.XMLData = fileStr2;
 
@@ -88,6 +88,12 @@ namespace DNNrocketAPI.Components
             }
 
             return Record;
+        }
+
+        public static string GetActivePluginRulesPath(string installedRulesPath)
+        {
+            var activeRulesPath = installedRulesPath + ".active";
+            return File.Exists(activeRulesPath) ? activeRulesPath : installedRulesPath;
         }
 
         private void InitSystem()

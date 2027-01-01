@@ -243,25 +243,30 @@ The assembly that will be executed should be installed into the bin folder and t
     <value>None,Allow,Host only</value>
   </data>
   <data name="systemruleshelp.Text" xml:space="preserve">
-    <value>Edits apply to all portals using this system. Only entries defined in system-active.rules are shown; inherited and plugin entries remain in their source files. Changes are not written until Save. The installed system.rules defaults are not changed.</value>
+    <value>Edits apply to all portals using this system. Only entries in the selected file are shown; inherited and other plugin entries remain in their own files. Changes are not written until Save. Installed defaults are not changed.</value>
   </data>
   <data name="systemrulesconfirm.Text" xml:space="preserve">
-    <value>Save all system rules changes to system-active.rules for all portals using this system?</value>
+    <value>Save the selected rules file for all portals using this system?</value>
   </data>
   <data name="systemrulesreloadconfirm.Text" xml:space="preserve">
-    <value>Discard unsaved system rules changes and reload the file?</value>
+    <value>Discard unsaved system rules changes and open the selected file?</value>
   </data>
   <data name="systemrulessaved.Text" xml:space="preserve">
-    <value>System rules saved. The previous file is backed up as system-active.rules.bak. System caches have been cleared; reload the page to refresh navigation.</value>
+    <value>Rules saved. The previous active file is backed up with a .bak extension. System caches have been cleared; reload the page to refresh navigation.</value>
   </data>
+  <data name="rulespluginselect.Text" xml:space="preserve"><value>Rules file</value></data>
+  <data name="ruleshostfile.Text" xml:space="preserve"><value>System</value></data>
+  <data name="rulespluginhelp.Text" xml:space="preserve"><value>Select the system or a plugin rules file. Opening a plugin creates an active copy if needed; the installed file is not changed. Switching files discards unsaved edits. Plugin loading uses interfaces, providers, navigation groups and SQL indexes; other plugin sections are not merged into the system.</value></data>
+  <data name="rulespluginomitted.Text" xml:space="preserve"><value>These linked plugin files or folders cannot be edited and are excluded from conflict checks:</value></data>
+  <data name="rulespluginconflicts.Text" xml:space="preserve"><value>These keys also occur in another rules file. Runtime loading may choose one entry or fail on duplicate groups. Review the sources before relying on them. Warnings reflect saved files, not unsaved edits.</value></data>
   <data name="systemrulesreset.Text" xml:space="preserve">
     <value>Reset to installed</value>
   </data>
   <data name="systemrulesresetconfirm.Text" xml:space="preserve">
-    <value>Replace the ENTIRE system-active.rules file with the installed system.rules defaults? This immediately resets interfaces, providers, groups, indexes and all other settings for every portal using this system. Unsaved edits will be discarded. The current active file will be backed up as system-active.rules.bak.</value>
+    <value>Replace the ENTIRE selected active rules file with its installed defaults? This immediately resets interfaces, providers, groups, indexes and all other settings for every portal using this system. Unsaved edits will be discarded. The current active file will be backed up with a .bak extension.</value>
   </data>
   <data name="systemrulesresetdone.Text" xml:space="preserve">
-    <value>The entire active rules file has been restored from the installed system.rules defaults. The previous active file is backed up as system-active.rules.bak. System caches have been cleared; reload the page to refresh navigation.</value>
+    <value>The entire selected active rules file has been restored from its installed defaults. The previous active file is backed up with a .bak extension. System caches have been cleared; reload the page to refresh navigation.</value>
   </data>
   <data name="rulesprovider.Text" xml:space="preserve"><value>Is provider</value></data>
   <data name="rulesproviderhelp.Text" xml:space="preserve"><value>On save, the provider uses the interface settings and role access, and is hidden from menus. Its default command can differ. Existing non-plugin providers retain their own handler and type unless changed to plugin.</value></data>

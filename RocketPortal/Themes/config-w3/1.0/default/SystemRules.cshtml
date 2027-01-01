@@ -11,19 +11,60 @@
     var system = (SystemLimpet)Model.GetDataObject("rulessystem");
     var portalData = (PortalLimpet)Model.GetDataObject("portaldata");
     var error = (string)Model.GetDataObject("systemruleserror");
+    var pluginKey = (string)Model.GetDataObject("rulesplugin") ?? "";
+    var plugins = (System.Collections.Generic.Dictionary<string, string>)Model.GetDataObject("rulesplugins");
+    var rulesPath = (string)Model.GetDataObject("rulesfilepath");
+    var conflicts = (System.Collections.Generic.List<string>)Model.GetDataObject("rulesconflicts");
+    var omittedPlugins = (System.Collections.Generic.List<string>)Model.GetDataObject("rulespluginsomitted");
 }
 <!--inject-->
 <div class="w3-row w3-margin-top w3-margin-bottom">
-
-
+    @if (system != null && editor != null)
+    {
     <div class="w3-bar w3-margin-bottom">
-        <button type="button" class="w3-button w3-theme-action simplisity_click" s-confirm="@ResourceKey("RP.systemrulesconfirm")" s-cmd="portal_systemrules_save" s-post="#systemrulesform" s-list=".rulesinterfaces,.rulesprovidersonly" s-return=".systemrulespopup" s-fields='{"portalid":"@portalData.PortalId","rulessystemkey":"@system.SystemKey"}'>@ButtonText(ButtonTypes.save)</button>
-        <button type="button" class="w3-button simplisity_confirmclick" s-confirm="@ResourceKey("RP.systemrulesreloadconfirm")" s-cmd="portal_systemrules" s-return=".systemrulespopup" s-fields='{"portalid":"@portalData.PortalId","rulessystemkey":"@system.SystemKey"}'>@ButtonText(ButtonTypes.refresh)</button>
-        <button type="button" class="w3-button w3-text-red w3-right simplisity_confirmclick" s-confirm="@ResourceKey("RP.systemrulesresetconfirm")" s-cmd="portal_systemrules_reset" s-return=".systemrulespopup" s-fields='{"portalid":"@portalData.PortalId","rulessystemkey":"@system.SystemKey"}'>@ButtonIcon(ButtonTypes.reset) @ResourceKey("RP.systemrulesreset")</button>
+        <button type="button" class="w3-button w3-theme-action simplisity_click" s-confirm="@ResourceKey("RP.systemrulesconfirm")" s-cmd="portal_systemrules_save" s-post="#systemrulesform" s-list=".rulesinterfaces,.rulesprovidersonly" s-return=".systemrulespopup" s-fields='{"portalid":"@portalData.PortalId","rulessystemkey":"@system.SystemKey","rulesplugin":"@pluginKey"}'>@ButtonText(ButtonTypes.save)</button>
+        <button type="button" class="w3-button simplisity_confirmclick" s-confirm="@ResourceKey("RP.systemrulesreloadconfirm")" s-cmd="portal_systemrules" s-return=".systemrulespopup" s-fields='{"portalid":"@portalData.PortalId","rulessystemkey":"@system.SystemKey","rulesplugin":"@pluginKey"}'>@ButtonText(ButtonTypes.refresh)</button>
+        <button type="button" class="w3-button w3-text-red w3-right simplisity_confirmclick" s-confirm="@ResourceKey("RP.systemrulesresetconfirm")" s-cmd="portal_systemrules_reset" s-return=".systemrulespopup" s-fields='{"portalid":"@portalData.PortalId","rulessystemkey":"@system.SystemKey","rulesplugin":"@pluginKey"}'>@ButtonIcon(ButtonTypes.reset) @ResourceKey("RP.systemrulesreset")</button>
     </div>
-
     <div class="w3-panel w3-pale-yellow w3-padding w3-leftbar w3-border-yellow "><p>@ResourceKey("RP.systemruleshelp")</p></div>
-    <p><code>@(system.SystemRelPath + "/system-active.rules")</code></p>
+    <p><code>@(system.SystemRelPath + (pluginKey == "" ? "/" : "/Plugins/") + rulesPath)</code></p>
+    <div class="w3-border w3-padding w3-margin-bottom">
+        <strong>@ResourceKey("RP.rulespluginselect")</strong>
+        <p>@ResourceKey("RP.rulespluginhelp")</p>
+        <button type="button" class="w3-button simplisity_confirmclick @(pluginKey == "" ? "w3-theme" : "")" s-confirm="@ResourceKey("RP.systemrulesreloadconfirm")" s-cmd="portal_systemrules" s-return=".systemrulespopup" s-fields='{"portalid":"@portalData.PortalId","rulessystemkey":"@system.SystemKey"}'>@ResourceKey("RP.ruleshostfile")</button>
+        @if (plugins != null)
+        {
+            foreach (var plugin in plugins)
+            {
+                <button type="button" class="w3-button simplisity_confirmclick @(pluginKey == plugin.Key ? "w3-theme" : "")" s-confirm="@ResourceKey("RP.systemrulesreloadconfirm")" s-cmd="portal_systemrules" s-return=".systemrulespopup" s-fields='{"portalid":"@portalData.PortalId","rulessystemkey":"@system.SystemKey","rulesplugin":"@plugin.Key"}'>@plugin.Value</button>
+            }
+        }
+    </div>
+    @if (omittedPlugins != null && omittedPlugins.Count > 0)
+    {
+        <div class="w3-panel w3-pale-yellow w3-padding w3-leftbar w3-border-orange" role="alert">
+            <p>@ResourceKey("RP.rulespluginomitted")</p>
+            <ul>
+                @foreach (var omitted in omittedPlugins)
+                {
+                    <li>@omitted</li>
+                }
+            </ul>
+        </div>
+    }
+    @if (conflicts != null && conflicts.Count > 0)
+    {
+        <div class="w3-panel w3-pale-yellow w3-padding w3-leftbar w3-border-orange" role="alert">
+            <p>@ResourceKey("RP.rulespluginconflicts")</p>
+            <ul>
+                @foreach (var conflict in conflicts)
+                {
+                    <li>@conflict</li>
+                }
+            </ul>
+        </div>
+    }
+    }
 
     @if (!String.IsNullOrEmpty(error))
     {
@@ -44,7 +85,7 @@
         <h3>@system.SystemName - @ResourceKey("RP.interfaces")</h3>
 
     <div class="w3-bar w3-margin-bottom">
-        <button type="button" class="w3-button simplisity_click" s-cmd="portal_systemrules_add" s-post="#systemrulesform" s-list=".rulesinterfaces,.rulesprovidersonly" s-return=".systemrulespopup" s-fields='{"portalid":"@portalData.PortalId","rulessystemkey":"@system.SystemKey"}'>@ButtonText(ButtonTypes.add)</button>
+        <button type="button" class="w3-button simplisity_click" s-cmd="portal_systemrules_add" s-post="#systemrulesform" s-list=".rulesinterfaces,.rulesprovidersonly" s-return=".systemrulespopup" s-fields='{"portalid":"@portalData.PortalId","rulessystemkey":"@system.SystemKey","rulesplugin":"@pluginKey"}'>@ButtonText(ButtonTypes.add)</button>
     </div>
 
         <div id="systemrulesform">
@@ -143,7 +184,7 @@
                                 </div>
                             </div>
                             <div class="w3-border-top" style="display:flex;justify-content:flex-end;gap:8px;padding:12px 24px;">
-                                <button type="button" class="w3-button" s-cmd="portal_systemrules_copy" s-post="#systemrulesform" s-list=".rulesinterfaces,.rulesprovidersonly" s-return=".systemrulespopup" s-fields='{"portalid":"@portalData.PortalId","rulessystemkey":"@system.SystemKey"}' onclick="$('#rulescopyrow').val($('#systemrulesform .rulesinterfaces').index($(this).closest('li')) + 1);simplisity_callserver(this);return false;">@ButtonText(ButtonTypes.copy)</button>
+                                <button type="button" class="w3-button" s-cmd="portal_systemrules_copy" s-post="#systemrulesform" s-list=".rulesinterfaces,.rulesprovidersonly" s-return=".systemrulespopup" s-fields='{"portalid":"@portalData.PortalId","rulessystemkey":"@system.SystemKey","rulesplugin":"@pluginKey"}' onclick="$('#rulescopyrow').val($('#systemrulesform .rulesinterfaces').index($(this).closest('li')) + 1);simplisity_callserver(this);return false;">@ButtonText(ButtonTypes.copy)</button>
                                 <button type="button" class="w3-button w3-text-red" onclick="systemRulesDeleteInterface(this);">@ButtonText(ButtonTypes.delete)</button>
                             </div>
                         </details>
@@ -153,7 +194,7 @@
             <div class="w3-margin-top">
                 <h3>@ResourceKey("RP.rulesprovideronly")</h3>
                 <p>@ResourceKey("RP.rulesprovideronlyhelp")</p>
-                <button type="button" class="w3-button w3-margin-bottom simplisity_click" s-cmd="portal_systemrules_add" s-post="#systemrulesform" s-list=".rulesinterfaces,.rulesprovidersonly" s-return=".systemrulespopup" s-fields='{"portalid":"@portalData.PortalId","rulessystemkey":"@system.SystemKey","rulesitemtype":"provider"}'>@ButtonText(ButtonTypes.add) @ResourceKey("RP.rulesprovideronlyadd")</button>
+                <button type="button" class="w3-button w3-margin-bottom simplisity_click" s-cmd="portal_systemrules_add" s-post="#systemrulesform" s-list=".rulesinterfaces,.rulesprovidersonly" s-return=".systemrulespopup" s-fields='{"portalid":"@portalData.PortalId","rulessystemkey":"@system.SystemKey","rulesplugin":"@pluginKey","rulesitemtype":"provider"}'>@ButtonText(ButtonTypes.add) @ResourceKey("RP.rulesprovideronlyadd")</button>
                 <ul class="w3-ul w3-border" style="padding:0;">
                     @{ var providerRow = 0; }
                     @foreach (var provider in info.GetList("rulesprovidersonly"))
@@ -208,7 +249,7 @@
                                     </div>
                                 </div>
                                 <div class="w3-border-top" style="display:flex;justify-content:flex-end;gap:8px;padding:12px 24px;">
-                                    <button type="button" class="w3-button" s-cmd="portal_systemrules_copy" s-post="#systemrulesform" s-list=".rulesinterfaces,.rulesprovidersonly" s-return=".systemrulespopup" s-fields='{"portalid":"@portalData.PortalId","rulessystemkey":"@system.SystemKey","rulesitemtype":"provider"}' onclick="$('#rulescopyrow').val($('#systemrulesform .rulesprovidersonly').index($(this).closest('li')) + 1);simplisity_callserver(this);return false;">@ButtonText(ButtonTypes.copy)</button>
+                                    <button type="button" class="w3-button" s-cmd="portal_systemrules_copy" s-post="#systemrulesform" s-list=".rulesinterfaces,.rulesprovidersonly" s-return=".systemrulespopup" s-fields='{"portalid":"@portalData.PortalId","rulessystemkey":"@system.SystemKey","rulesplugin":"@pluginKey","rulesitemtype":"provider"}' onclick="$('#rulescopyrow').val($('#systemrulesform .rulesprovidersonly').index($(this).closest('li')) + 1);simplisity_callserver(this);return false;">@ButtonText(ButtonTypes.copy)</button>
                                     <button type="button" class="w3-button w3-text-red" onclick="systemRulesDeleteProvider(this);">@ButtonText(ButtonTypes.delete)</button>
                                 </div>
                             </details>

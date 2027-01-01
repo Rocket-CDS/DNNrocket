@@ -2,7 +2,9 @@
 using RocketPortal.Components;
 using Simplisity;
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Text;
 using System.Xml;
 
 namespace RocketPortal.API
@@ -12,6 +14,8 @@ namespace RocketPortal.API
         private string GetSystemRules(string action = "")
         {
             var systemKey = _paramInfo.GetXmlProperty("genxml/hidden/rulessystemkey");
+            var pluginKey = _paramInfo.GetXmlProperty("genxml/hidden/rulesplugin");
+            _dataObjects["rulesplugin"] = pluginKey;
             SystemRulesEditor editor = null;
             try
             {
@@ -25,14 +29,30 @@ namespace RocketPortal.API
                     throw new InvalidOperationException("Select an installed system before opening the interface editor.");
                 }
                 _dataObjects["rulessystem"] = system;
-                var activeRulesPath = Path.Combine(system.SystemMapPath, "system-active.rules");
-                if (!File.Exists(activeRulesPath))
+                var omittedPlugins = new List<string>();
+                var plugins = GetPluginRules(system.SystemMapPath, omittedPlugins);
+                _dataObjects["rulespluginsomitted"] = omittedPlugins;
+                var pluginLabels = new Dictionary<string, string>();
+                foreach (var plugin in plugins)
                 {
-                    File.Copy(Path.Combine(system.SystemMapPath, "system.rules"), activeRulesPath);
+                    pluginLabels.Add(plugin.Key, Path.GetFileName(Path.GetDirectoryName(plugin.Value)) + "\\" + Path.GetFileName(plugin.Value));
                 }
+                _dataObjects["rulesplugins"] = pluginLabels;
+                var installedRulesPath = Path.Combine(system.SystemMapPath, "system.rules");
+                var activeRulesPath = Path.Combine(system.SystemMapPath, "system-active.rules");
+                if (!string.IsNullOrEmpty(pluginKey))
+                {
+                    if (!plugins.ContainsKey(pluginKey)) throw new InvalidOperationException("The selected plugin rules file is no longer available. Reopen the editor.");
+                    installedRulesPath = plugins[pluginKey];
+                    activeRulesPath = installedRulesPath + ".active";
+                    if (File.Exists(activeRulesPath) && (File.GetAttributes(activeRulesPath) & FileAttributes.ReparsePoint) != 0)
+                        throw new InvalidOperationException("The selected plugin active file is a link and cannot be edited.");
+                }
+                _dataObjects["rulesfilepath"] = pluginKey == "" ? "system-active.rules" : pluginLabels[pluginKey] + ".active";
+                EnsureActiveRules(installedRulesPath, activeRulesPath);
                 if (action == "reset")
                 {
-                    SystemRulesEditor.ResetToInstalled(activeRulesPath);
+                    SystemRulesEditor.ResetToInstalled(activeRulesPath, installedRulesPath);
                     SystemSingleton.ClearCache();
                     CacheUtils.ClearAllCache();
                     _dataObjects["systemrulesreset"] = true;
@@ -60,6 +80,9 @@ namespace RocketPortal.API
                         _dataObjects["systemrulessaved"] = true;
                     }
                 }
+                var hostPath = Path.Combine(system.SystemMapPath, "system-active.rules");
+                if (!File.Exists(hostPath)) hostPath = Path.Combine(system.SystemMapPath, "system.rules");
+                _dataObjects["rulesconflicts"] = GetRulesConflicts(activeRulesPath, hostPath, plugins);
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is XmlException || ex is InvalidOperationException || ex is ArgumentException)
             {
@@ -74,6 +97,89 @@ namespace RocketPortal.API
                 return pr.ErrorMsg;
             }
             return pr.RenderedText;
+        }
+
+        private static void EnsureActiveRules(string installedRulesPath, string activeRulesPath)
+        {
+            if (File.Exists(activeRulesPath)) return;
+            var temporaryPath = activeRulesPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                File.Copy(installedRulesPath, temporaryPath);
+                try { File.Move(temporaryPath, activeRulesPath); }
+                catch (IOException) when (File.Exists(activeRulesPath)) { }
+            }
+            finally
+            {
+                if (File.Exists(temporaryPath)) File.Delete(temporaryPath);
+            }
+        }
+
+        private static Dictionary<string, string> GetPluginRules(string systemPath, List<string> omitted)
+        {
+            var plugins = new Dictionary<string, string>(StringComparer.Ordinal);
+            var root = Path.Combine(systemPath, "Plugins");
+            if (!Directory.Exists(root)) return plugins;
+            if ((File.GetAttributes(root) & FileAttributes.ReparsePoint) != 0)
+                throw new InvalidOperationException("The Plugins folder is a link and cannot be edited.");
+            foreach (var directory in Directory.GetDirectories(root))
+            {
+                if ((File.GetAttributes(directory) & FileAttributes.ReparsePoint) != 0)
+                {
+                    omitted.Add(Path.GetFileName(directory));
+                    continue;
+                }
+                foreach (var file in Directory.GetFiles(directory, "*.rules"))
+                {
+                    var relative = Path.GetFileName(directory) + "\\" + Path.GetFileName(file);
+                    if ((File.GetAttributes(file) & FileAttributes.ReparsePoint) != 0)
+                    {
+                        omitted.Add(relative);
+                        continue;
+                    }
+                    var key = Convert.ToBase64String(Encoding.UTF8.GetBytes(relative));
+                    plugins.Add(key, file);
+                }
+            }
+            return plugins;
+        }
+
+        private static List<string> GetRulesConflicts(string selectedPath, string hostPath, Dictionary<string, string> plugins)
+        {
+            var conflicts = new List<string>();
+            var selected = ReadRulesKeys(selectedPath);
+            var paths = new List<string> { hostPath };
+            foreach (var plugin in plugins.Values) paths.Add(SystemLimpet.GetActivePluginRulesPath(plugin));
+            foreach (var path in paths)
+            {
+                if (string.Equals(path, selectedPath, StringComparison.OrdinalIgnoreCase)) continue;
+                var other = ReadRulesKeys(path);
+                foreach (var key in selected)
+                {
+                    if (other.Contains(key)) conflicts.Add(key + " - " + path);
+                }
+            }
+            return conflicts;
+        }
+
+        private static HashSet<string> ReadRulesKeys(string path)
+        {
+            var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var document = new XmlDocument { XmlResolver = null };
+            using (var reader = XmlReader.Create(path, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null }))
+            {
+                document.Load(reader);
+            }
+            foreach (var section in new[] { "interfacedata", "providerdata", "groupsdata" })
+            {
+                var field = section == "groupsdata" ? "textbox/groupref" : "textbox/interfacekey";
+                foreach (XmlNode node in document.SelectNodes("genxml/" + section + "/genxml"))
+                {
+                    var key = node.SelectSingleNode(field);
+                    if (key != null && !string.IsNullOrWhiteSpace(key.InnerText)) keys.Add(section + ": " + key.InnerText.Trim());
+                }
+            }
+            return keys;
         }
     }
 }
