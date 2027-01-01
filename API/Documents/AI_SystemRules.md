@@ -1,16 +1,44 @@
 ﻿# AI Reference: DNNrocket `system.rules` File
 
-## What is `system.rules`?
+## Purpose and terminology
 
-Every DNNrocket module (and plugin module) contains a `system.rules` file in its root folder.  
-It is plain XML wrapped in `<genxml>` and supplies the installed defaults. `SystemLimpet` loads
-`system-active.rules` instead, creating it from `system.rules` only when the active file is absent.
-The active file is the **single source of truth** for how a module registers itself with the framework —
-what backend services it provides, what navigation items it exposes, and what search/sort indexes it needs.
+A DNNrocket system is configured by XML rooted at `<genxml>`. Its installed `system.rules` contains
+the defaults shipped with the module. The runtime configuration is assembled from the system's active
+file, any plugin files in its `Plugins` folder, and, where configured, interfaces inherited from a
+base system. It is **not** necessarily the contents of any one physical file.
 
-`SystemLimpet` is a singleton-per-system-key (managed by `SystemSingleton`).  
-It reads the active file, processes the lists, and builds the typed in-memory objects the rest of the framework queries.
-Installing updated `system.rules` defaults does not replace an existing `system-active.rules` file.
+| Term | Meaning |
+|---|---|
+| Installed system rules | `<system directory>\system.rules`; shipped defaults, also used to locate the system. |
+| Active system rules | `<system directory>\system-active.rules`; the system's local runtime configuration. Created from `system.rules` if missing. |
+| Installed plugin rules | A `*.rules` file in an immediate subdirectory of the host system's `Plugins` directory. A directory can contain more than one. |
+| Active plugin rules | The installed plugin filename plus `.active`, for example `system.rules.active`. If it exists, the host loads it instead of that installed plugin file. |
+| Base system | The system named by `basesystemkey`, from which selected interfaces are appended to the current system's record. This is separate from loading files from `Plugins`. |
+| Provider / interface | Different XML records represented by `RocketInterface`: providers describe services; interfaces describe UI and routing. A matching key can exist in both. |
+
+Installing new defaults does not replace an existing active copy. An existing plugin override also
+prevents subsequent changes to its installed plugin file from taking effect until the override is
+updated or reset. Do not edit shipped defaults when the request is to change a site's live configuration;
+conversely, changes intended for future installations belong in the installed defaults.
+
+### Discovery and load sequence
+
+1. `SystemLimpetList` scans immediate directories under `/DesktopModules/DNNrocketModules` and
+   `/DesktopModules/DNNrocket` for `system.rules`, uses the lower-case directory name as the lookup key,
+   and includes installed DNN extensions that are not marked as system-level plugins. It caches the list.
+2. `SystemSingleton.Instance(key)` lowercases the key and caches a `SystemLimpet` per key. `SystemLimpet`
+   first looks for `/DesktopModules/DNNrocketModules/<key>/system.rules`; if absent, it uses
+   `/DesktopModules/DNNrocket/<key>`. It creates `system-active.rules` from the installed file if absent.
+3. The active system XML is read, and its SQL indexes are registered. `SystemLimpet` then appends
+   plugin groups, providers and interfaces and registers plugin SQL indexes as described below.
+4. `InitSystem` builds `InterfaceList`, settings and provider lists from the resulting record. If the
+   system has a base key, `SystemSingleton` then appends eligible base interfaces to the record.
+5. Cached objects remain in use until their caches are cleared. The RocketPortal editor clears both
+   `SystemSingleton` and framework caches after Save or Reset; manual file edits do not do this automatically.
+
+An installed `system.rules` is required for discovery even when an active file exists. Do not assume the
+XML `systemkey`, directory name and requested key can be changed independently without affecting lookup.
+All files are system-level, not per-portal overrides: changing them can affect every portal using the system.
 
 ---
 
@@ -18,10 +46,13 @@ Installing updated `system.rules` defaults does not replace an existing `system-
 
 ```xml
 <genxml>
-  <systemkey>rocketintra</systemkey>       <!-- host/parent system key -->
-  <plugin>true</plugin>                    <!-- marks this as a plugin to the parent system -->
+  <systemkey>rocketintra</systemkey>
+  <systemname>Rocket Intra</systemname>
+  <basesystemkey></basesystemkey>
+  <plugin>false</plugin>
+  <active>true</active>
 
-  <sqlindex list="true"> ... </sqlindex>   <!-- DNNrocket SQL index definitions -->
+  <sqlindex list="true"> ... </sqlindex>
   <groupsdata list="true"> ... </groupsdata>
   <provtypesdata list="true"> ... </provtypesdata>
   <providerdata list="true"> ... </providerdata>
@@ -29,15 +60,26 @@ Installing updated `system.rules` defaults does not replace an existing `system-
 </genxml>
 ```
 
+This is illustrative: fields and lists can be absent, and list entries are nested `<genxml>` elements.
+Preserve unknown fields and sections when editing existing XML.
+
 | Element | Purpose |
 |---|---|
-| `systemkey` | Identifies which host system this module belongs to (its parent). |
-| `plugin` | `true` = this module is a plugin; it registers into a parent system. |
-| `sqlindex` | Registers XPath fields into the DNNrocket SQL index for searching/sorting without side tables. |
-| `groupsdata` | Defines named navigation groups that can be used to bucket `interfacedata` entries. |
-| `provtypesdata` | Defines custom provider type codes (rarely used). |
-| `providerdata` | **Backend service registration** — see section below. |
-| `interfacedata` | **UI/Navigation registration** — see section below. |
+| `systemkey`, `systemname` | Identity and display name stored in this file. `SystemLimpet.SystemKey` itself comes from the requested directory key. |
+| `basesystemkey` | Key of a base system whose eligible interfaces are appended to this system's record. |
+| `plugin` | System-level Boolean flag exposed as `SystemLimpet.IsPlugin`. It is distinct from a provider's `providertype=plugin`; it does not itself scan or register plugin files. |
+| `active` | System-level active flag; if absent, `SystemLimpet.Active` defaults to true. The active-system list is used by the scheduler. |
+| `icon`, `databasetable`, `releasenumber`, `logtracking` | Other system settings. An empty `databasetable` is exposed as `DNNrocket` by `SystemLimpet`. |
+| `settingsdata` | Host record settings loaded into the `Settings` dictionary from `textbox/name` and `textbox/value`; first duplicate name wins. |
+| `sqlindex` | Definitions registered for DNNrocket XML-field indexes. |
+| `groupsdata` | Navigation groups, identified by `textbox/groupref` and `textbox/groupicon`. |
+| `provtypesdata` | Provider type code/name definitions. |
+| `providerdata` | Backend service registrations; see below. |
+| `interfacedata` | Interface/navigation registrations; see below. |
+
+System-level `plugin=true` excludes a system from `SystemLimpetList`; scheduler processing is intended
+to happen through the parent system's merged scheduler providers. This flag is not an interface checkbox
+and is not the same thing as an individual plugin provider.
 
 ---
 
@@ -47,7 +89,29 @@ When a base system (e.g. `rocketintra`) loads, `SystemLimpet` scans each immedia
 
 Each effective plugin rules file contributes its `providerdata`, `interfacedata`, and `groupsdata` entries directly into the base system's merged lists, and its `sqlindex` entries are registered. Other sections are not merged by this plugin scan.
 
-Additionally, when a system declares a `<basesystemkey>`, `SystemSingleton` merges all `interfacedata` entries from the base system into the plugin's own `InterfaceList`, enabling shared navigation.
+### Base-system inheritance is separate
+
+For a non-empty `basesystemkey`, `SystemSingleton` constructs the base `SystemLimpet` (including its
+plugin-file contributions). For each base interface, it appends the entry to the current system's
+`Record/interfacedata` only if the current record has no matching interface, the base entry is active,
+and `textbox/onsystemkey` is empty or exactly equals the lower-cased current system key. `onsystemkey`
+is a system key string, not a Boolean. It does not filter interfaces in their own system. Providers,
+groups and settings are not inherited by this step.
+
+**Important implementation detail:** this append happens after `InitSystem` constructed
+`InterfaceList`; the dictionary is not rebuilt. `GetInterface` and `GetInterfaceList` read the record
+and can see inherited entries, whereas `InterfaceList` and `HasInterface` can omit them. Do not assume
+all access paths expose the same inherited entries, or assume this operation recursively applies the
+base's own `basesystemkey`: the base here is constructed directly as a `SystemLimpet`.
+
+### Duplicate keys
+
+Plugin list entries are appended after host entries, in filesystem enumeration order; no explicit
+plugin order is imposed. `InitSystem` keeps the first matching interface key in its dictionary, while
+record-based lookups use their own list lookup. `GetGroups` adds group refs to a dictionary and can
+throw on duplicate refs. Avoid relying on duplicate keys or filesystem order. The editor warns about
+same-section interface, provider and group collisions with other saved host/plugin files; it does not
+check inherited base-system files or unsaved changes until after Save.
 
 ---
 
@@ -62,15 +126,18 @@ At startup, `SystemLimpet.InitSystem()` iterates `providerdata` and routes each 
 
 | `providertype` value | Typed list in `SystemLimpet` | Used for |
 |---|---|---|
-| `plugin` | `PluginList` | API command routing (dispatches HTTP commands to `namespaceclass`) |
+| `plugin` | `PluginList` | Plugin providers; command routing also uses provider-first record lookup, not just this list |
 | `eventprovider` | `EventList` | Cross-module event hooks |
-| `scheduler` | `SchedulerList` | DNN scheduled tasks |
+| `scheduler` | `SchedulerList` | Providers invoked by the DNNrocket scheduler |
 | `handlebars` | `HandleBarsList` | Handlebars template helpers |
 | `razor` | `RazorList` | Razor template processors |
 | `searchindex` | `ProviderList` | DNN site search index integration |
 
-> Entries are only loaded when `<active>true</active>`, `<assembly>` is non-empty, and `<namespaceclass>` is non-empty.  
-> Entries are sorted by `genxml/config/sortorder` before processing.
+> Typed provider lists include entries only when `<active>true</active>`, `<assembly>` is non-empty,
+> and `<namespaceclass>` is non-empty. Entries are sorted by `genxml/config/sortorder` before processing.
+> `ProviderList` includes every qualifying provider with a non-empty type, including those also placed
+> in specialized lists. Record-based `GetProvider` and `RocketInterface` lookup are separate from
+> these typed lists and do not apply this filtering when choosing a record.
 
 ### Schema
 
@@ -106,8 +173,10 @@ At startup, `SystemLimpet.InitSystem()` iterates `providerdata` and routes each 
 
 ### Key Rule
 
-> **`<providertype>` is always non-empty in `providerdata`.**  
-> The value determines which typed runtime list the entry lands in.
+> The editor requires a non-empty `<providertype>` for provider records. The runtime uses the
+> value to select typed lists; an empty type is not added to `ProviderList`. An unknown non-empty type
+> can still appear in `ProviderList` even when it has no specialized list. Provider-only records,
+> including scheduler and event providers, need not have an interface with the same key.
 
 ---
 
@@ -118,13 +187,12 @@ At startup, `SystemLimpet.InitSystem()` iterates `providerdata` and routes each 
 `interfacedata` defines **navigable views and menu entries** within a system or plugin.  
 Each entry tells the framework: *"there is a page/view with this key, rendered by this class, accessible to these roles."*
 
-At startup, `SystemLimpet.InitSystem()` loads all `interfacedata` entries into `InterfaceList` (a `Dictionary<string, RocketInterface>` keyed by `interfacekey`).
-
-This list is used to:
-- Build the navigation menu (entries where `<onmenu>true</onmenu>`)
-- Resolve which API class handles a given `interfacekey` request
-- Enforce role-based security before rendering a view
-- Support the `basesystemkey` merge — the base system's `interfacedata` is inherited by plugin systems
+`SystemLimpet.InitSystem()` builds `InterfaceList`, a dictionary keyed by `interfacekey`, from
+the entries then in its record. Record-based consumers can also use `GetInterfaceList` or
+`GetInterface`, including for subsequently inherited interfaces. UI, navigation, routing and security
+code consume interface information through different paths: `onmenu=true` is a menu flag, not a
+standalone guarantee that an entry is visible or accessible. Check the actual consumer for its active,
+security and portal-specific filtering.
 
 ### Schema
 
@@ -181,11 +249,11 @@ the loading system key. It does not filter interfaces defined directly in the cu
 | **Runtime result** | Populates `PluginList`, `EventList`, `SchedulerList`, etc. | Populates `InterfaceList` dictionary |
 | **`onmenu`** | Typically `false` (backend, not visible) | `true` for menu items, `false` for hidden routes |
 | **Security roles** | Controls which roles can invoke the provider | Controls which roles can see/access the view |
-| **`interfacekey`** | Unique ID for the provider within its typed list | Unique ID for the navigation entry / route |
-| **`defaultcommand`** | The API command the plugin handles | The default command to run when the view is loaded |
+| **`interfacekey`** | Provider lookup key; aim for uniqueness across the merged provider records | Interface lookup key; aim for uniqueness across merged interfaces |
+| **`defaultcommand`** | Provider's default command; may differ from the interface | Default command for the interface |
 | **Framework method** | `SystemLimpet.GetProvider(key)` | `SystemLimpet.GetInterface(key)` |
-| **Loaded by** | `InitSystem()` → typed provider lists | `InitSystem()` → `InterfaceList` |
-| **Inherited via basesystemkey?** | No | Yes — base system `interfacedata` merges into plugin |
+| **Loaded by** | `InitSystem()` → typed provider lists, subject to filtering | `InitSystem()` → `InterfaceList`; inherited interfaces are appended to the record later |
+| **Inherited via basesystemkey?** | No | Eligible base interfaces are appended to the record |
 
 ---
 
@@ -193,10 +261,18 @@ the loading system key. It does not filter interfaces defined directly in the cu
 
 In plugin modules (e.g. `RocketIntraCRM`), it is normal for the same `interfacekey` to appear in both `providerdata` and `interfacedata`:
 
-- The **`providerdata`** entry (with `providertype=plugin`) registers the API handler class with the **host system's plugin dispatcher** so it can route HTTP commands to the correct `namespaceclass`.
-- The **`interfacedata`** entry defines the **navigation and view configuration** for that same key within the module's own UI — what icon, what default command, what roles can access it.
+- The **`providerdata`** entry (often `providertype=plugin`) supplies the provider's handler class,
+  assembly, command and access settings, and can be found through the host's merged provider records.
+- The **`interfacedata`** entry defines the **navigation and view configuration** for that same key —
+  what icon, what default command, and what roles can access it.
 
-These are two separate concerns: one is about *how the framework calls your code*, the other is about *what the user sees and can navigate to*.
+These are separate records and may differ in existing files. In the common API path,
+`RocketController.Action` takes the part of `cmd` before `_` as the interface key and constructs
+`RocketInterface(systemData.SystemInfo, key)`. That constructor checks `providerdata` first and only
+falls back to `interfacedata` if no provider matches. Consequently a paired provider's handler and
+security fields can matter for command routing; matching UI fields do not guarantee identical runtime
+behaviour. Other consumers may use a different lookup path. Also inspect `Installation/SystemDefaults.rules`
+and `SecurityLimpet` for command-level permissions; system rules alone are not the complete security model.
 
 ---
 
@@ -213,7 +289,10 @@ These are two separate concerns: one is about *how the framework calls your code
 </sqlindex>
 ```
 
-Each entry tells the DNNrocket SQL index system to maintain a searchable/sortable indexed value for the given `xpath` on records of the given `typecode`. This avoids side tables or custom triggers — the index is managed automatically via `DNNrocketController.GetList()` filter parameters.
+Each entry identifies the system, reference, XML path and record type for a searchable/sortable
+index. `SystemLimpet` calls `DNNrocketUtils.UpdateSqlIndex` for host and plugin entries when loading.
+Plugin indexes are registered but are not appended to the host record's `sqlindex` list by that scan;
+`GetSqlIndexList()` therefore does not necessarily enumerate all indexes registered by plugins.
 
 ---
 
@@ -224,15 +303,25 @@ Each entry tells the DNNrocket SQL index system to maintain a searchable/sortabl
 | `securityrolesadministrators` | DNN Administrators |
 | `securityrolesmanager` | RocketIntra Manager role |
 | `securityroleseditor` | RocketIntra Editor role |
-| `securityrolescollaborator` | RocketIntra Client Editor role |
-| `securityrolesregisteredusers` | Any registered DNN user |
-| `securityrolessubscribers` | DNN Subscribers role |
-| `securityrolesall` | All users including anonymous |
+| `securityrolescollaborator` | DNN role named Collaborator |
+| `securityrolesregisteredusers` | DNN role named Registered Users |
+| `securityrolessubscribers` | DNN role named Subscribers |
+| `securityrolesall` | Special all-users setting, subject to the actual checks below |
 
-For named roles, `0` = no grant, `1` = allow, `2` = block, and `3` = force block.
-An allow takes precedence over a normal block; force block takes precedence over both.
-`securityrolesall` is special: `1` allows all authenticated users and `2` limits access to host users.
-Host users always retain access. The current runtime rejects anonymous users before checking these settings.
+`RocketInterface.SecurityCheckUser` currently evaluates access in this order:
+
+1. Reject a missing, deleted, unapproved or nonpositive-ID user; anonymous access is not granted here.
+2. Allow a valid host user, then reject a nonexistent interface for other users.
+3. If `securityrolesall=1`, immediately allow the valid user, before checking named roles.
+4. For each of the user's DNN roles, look up `securityroles` plus the role name with spaces removed
+   and lowercased (for example `Client Editor` becomes `securityrolesclienteditor`). `0` means no
+   grant, `1` allow, `2` block, and `3` immediate force block. Custom role fields work through this rule.
+5. After checking roles, an allow wins over a normal block; otherwise access is denied. Although the
+   UI labels `securityrolesall=2` as host-only, it is checked after named-role allows, so it does
+   **not** override an explicit named-role allow. Likewise, `securityrolesall=1` bypasses named-role
+   force blocks. Do not rely on the labels alone when reasoning about security.
+
+These are interface checks, not a complete statement about all command or endpoint authorization.
 
 ---
 
@@ -297,7 +386,44 @@ change which entries are used or cause duplicate-group errors.
 The API commands are `portal_systemrules`, `portal_systemrules_add`, `portal_systemrules_copy`, `portal_systemrules_save`, and `portal_systemrules_reset`;
 all use RocketPortal's host-only command handler. The selected installed system is supplied as
 `rulessystemkey`; a plugin selector is resolved against the host's discovered files on the server.
-The client cannot supply an arbitrary file path.
+The client cannot supply an arbitrary file path. The editor intentionally rejects or omits linked
+plugin paths, but the runtime plugin loader itself does not apply the editor's link restrictions.
+Plugin system settings and provider types can be edited in the physical file, but the host's plugin
+scan does not merge them; only plugin interfaces, providers, groups and SQL indexes are used there.
+
+---
+
+## Troubleshooting and change checklist
+
+1. **Find the source:** identify the selected system directory, its active system file, the exact
+   plugin directory and filename, and any `basesystemkey`. Do not mistake merged runtime data for a
+   single editable file or assume a plugin has only one rules file.
+2. **Check the effective file:** an existing `system-active.rules` or `<plugin>.rules.active` wins
+   over newly installed defaults. Opening a plugin in the editor creates its active copy if absent,
+   so later installed updates will no longer be picked up automatically. Reset replaces the entire
+   selected active file, not just one interface; make sure its backup is appropriate first.
+3. **Trace the entry:** identify whether the key is in interface, provider or both, and whether it is
+   local, plugin-contributed or inherited. Check duplicate keys in the host and all plugin files.
+   Distinguish record lookups from the initially built `InterfaceList` and typed provider lists.
+4. **Check execution conditions:** for providers, verify type, active flag, assembly, namespace/class
+   and sort order. For interface visibility, inspect the actual menu consumer, group, active/on-menu
+   flags and role checks. For API commands, inspect provider-first lookup and command-level security.
+5. **Apply and verify:** preserve unrelated XML, save the correct active file, check `.bak` and errors,
+   clear the relevant caches for manual edits, and reload the UI. Validate the specific behaviour in the
+   target DNN installation; rebuilding code alone does not verify installed files, permissions or menus.
+
+## Source of truth for future changes
+
+- `API/Components/SystemLimpet.cs`: file selection, plugin merge, typed lists, settings and lookups.
+- `API/Components/SystemSingleton.cs` and `SystemLimpetList.cs`: caching, inheritance and discovery.
+- `API/Components/RocketInterface.cs`: record fields, provider-first constructor and role evaluation.
+- `API/ApiControllers/RocketController.cs` and `API/Components/SecurityLimpet.cs`: command routing and security.
+- `API/Components/Scheduler.cs` and `DNNrocketUtils.cs`: scheduler execution and index registration.
+- `RocketPortal/API/SystemRulesConnect.cs`, `RocketPortal/Components/SystemRulesEditor.cs`, and
+  `RocketPortal/Themes/config-w3/1.0/default/SystemRules.cshtml`: editor, validation, backup and UI.
+
+Recheck these implementations when answering questions or proposing changes: this document describes
+current behaviour, including limitations, rather than a guarantee that every consumer behaves identically.
 
 ---
 
@@ -305,9 +431,9 @@ The client cannot supply an arbitrary file path.
 
 | Value | Purpose |
 |---|---|
-| `plugin` | General API plugin — routes HTTP commands via `StartConnect` |
+| `plugin` | General plugin provider, commonly an API handler |
 | `eventprovider` | Hooks into the cross-module event system |
-| `scheduler` | Registers a DNN scheduled task |
+| `scheduler` | Provider invoked by the existing DNNrocket scheduler |
 | `searchindex` | Integrates with DNN site search indexing |
 | `handlebars` | Registers a Handlebars template helper class |
 | `razor` | Registers a Razor template processor class |
