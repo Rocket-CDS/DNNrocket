@@ -36,7 +36,7 @@
           <securityrolesmanager>1</securityrolesmanager>
           <securityroleseditor>1</securityroleseditor>
           <securityrolescollaborator>0</securityrolescollaborator>
-          <securityrolesregisteredusers>1</securityrolesregisteredusers>
+          <securityrolesregisteredusers>0</securityrolesregisteredusers>
           <securityrolessubscribers>0</securityrolessubscribers>
           <securityrolesall>0</securityrolesall>
         </radio>
@@ -94,7 +94,7 @@
           <securityrolesmanager>0</securityrolesmanager>
           <securityroleseditor>0</securityroleseditor>
           <securityrolescollaborator>0</securityrolescollaborator>
-          <securityrolesregisteredusers>1</securityrolesregisteredusers>
+          <securityrolesregisteredusers>0</securityrolesregisteredusers>
           <securityrolessubscribers>0</securityrolessubscribers>
           <securityrolesall>0</securityrolesall>
         </radio>
@@ -237,10 +237,10 @@
 			</checkbox>
 			<radio>
 				<securityrolesadministrators>1</securityrolesadministrators>
-				<securityrolesmanager>1</securityrolesmanager>
-				<securityroleseditor>1</securityroleseditor>
+				<securityrolesmanager>0</securityrolesmanager>
+				<securityroleseditor>0</securityroleseditor>
 				<securityrolescollaborator>0</securityrolescollaborator>
-				<securityrolesregisteredusers>1</securityrolesregisteredusers>
+				<securityrolesregisteredusers>0</securityrolesregisteredusers>
 				<securityrolessubscribers>0</securityrolessubscribers>
 				<securityrolesall>0</securityrolesall>
 			</radio>
@@ -266,10 +266,10 @@
 			</checkbox>
 			<radio>
 				<securityrolesadministrators>1</securityrolesadministrators>
-				<securityrolesmanager>1</securityrolesmanager>
-				<securityroleseditor>1</securityroleseditor>
+				<securityrolesmanager>0</securityrolesmanager>
+				<securityroleseditor>0</securityroleseditor>
 				<securityrolescollaborator>0</securityrolescollaborator>
-				<securityrolesregisteredusers>1</securityrolesregisteredusers>
+				<securityrolesregisteredusers>0</securityrolesregisteredusers>
 				<securityrolessubscribers>0</securityrolessubscribers>
 				<securityrolesall>0</securityrolesall>
 			</radio>
@@ -298,7 +298,7 @@
 				<securityrolesmanager>1</securityrolesmanager>
 				<securityroleseditor>1</securityroleseditor>
 				<securityrolescollaborator>0</securityrolescollaborator>
-				<securityrolesregisteredusers>1</securityrolesregisteredusers>
+				<securityrolesregisteredusers>0</securityrolesregisteredusers>
 				<securityrolessubscribers>0</securityrolessubscribers>
 				<securityrolesall>0</securityrolesall>
 			</radio>
@@ -327,7 +327,7 @@
 				<securityrolesmanager>1</securityrolesmanager>
 				<securityroleseditor>1</securityroleseditor>
 				<securityrolescollaborator>0</securityrolescollaborator>
-				<securityrolesregisteredusers>1</securityrolesregisteredusers>
+				<securityrolesregisteredusers>0</securityrolesregisteredusers>
 				<securityrolessubscribers>0</securityrolessubscribers>
 				<securityrolesall>0</securityrolesall>
 			</radio>
