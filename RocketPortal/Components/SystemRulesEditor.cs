@@ -316,6 +316,7 @@ namespace RocketPortal.Components
             var item = new SimplisityInfo();
             item.SetXmlProperty("genxml/checkbox/active", "true");
             item.SetXmlProperty("genxml/radio/securityrolesadministrators", "1");
+            item.SetXmlProperty("genxml/providertype", "plugin");
             FormInfo.AddListItem("rulesprovidersonly", item);
         }
 
@@ -619,14 +620,13 @@ namespace RocketPortal.Components
                             provider.XMLDoc.AppendChild(provider.XMLDoc.ImportNode(providers[sourceKey], true));
                         }
                         var providerType = post.GetXmlProperty("genxml/provideredit/providertype").Trim();
-                        var legacyType = provider.GetXmlProperty("genxml/providertype");
-                        if (providerType != "plugin" && (legacyType == "" || providerType != legacyType))
+                        if (providerType == "")
                         {
-                            throw new InvalidOperationException("Select plugin or the existing provider type for '" + key + "'.");
+                            throw new InvalidOperationException("Provider type is required for '" + key + "'.");
                         }
                         foreach (var field in TextFields.Keys)
                         {
-                            if (field != "defaultcommand" && (providerType == "plugin" || (field != "namespaceclass" && field != "assembly")))
+                            if (field != "defaultcommand" && (providerType == "plugin" || (field != "namespaceclass" && field != "assembly") || string.IsNullOrWhiteSpace(provider.GetXmlProperty("genxml/textbox/" + field))))
                             {
                                 SetField(provider, "genxml/textbox/" + field, item.GetXmlProperty("genxml/textbox/" + field));
                             }

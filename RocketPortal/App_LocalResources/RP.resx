@@ -275,7 +275,7 @@ The assembly that will be executed should be installed into the bin folder and t
     <value>The entire selected active rules file has been restored from its installed defaults. The previous active file is backed up with a .bak extension. System caches have been cleared; reload the page to refresh navigation.</value>
   </data>
   <data name="rulesprovider.Text" xml:space="preserve"><value>Is provider</value></data>
-  <data name="rulesproviderhelp.Text" xml:space="preserve"><value>On save, the provider uses the interface settings and role access, and is hidden from menus. Its default command can differ. Existing non-plugin providers retain their own handler and type unless changed to plugin.</value></data>
+  <data name="rulesproviderhelp.Text" xml:space="preserve"><value>On save, the provider uses the interface settings and role access, and is hidden from menus. Its default command can differ. Existing providers retain their own handler when a non-plugin type is selected; plugin uses the interface handler.</value></data>
   <data name="rulesonsystemkeyhelp.Text" xml:space="preserve"><value>Limits inheritance from a base system to the specified system key. Leave blank for all inheriting systems; does not restrict the interface in its own system.</value></data>
   <data name="rulesprovidertype.Text" xml:space="preserve"><value>Provider type</value></data>
   <data name="rulesprovidercommand.Text" xml:space="preserve"><value>Provider default command</value></data>
@@ -291,6 +291,8 @@ The assembly that will be executed should be installed into the bin folder and t
   <data name="rulessystempluginhelp.Text" xml:space="preserve"><value>Set to true when this entire system is a plugin of another system. Plugin systems are excluded from the installed-system list and their scheduled tasks are triggered by the parent system. This is separate from an individual provider's plugin type.</value></data>
   <data name="rulesgroupsheading.Text" xml:space="preserve"><value>Navigation groups</value></data>
   <data name="rulesgroupshelp.Text" xml:space="preserve"><value>Define navigation groups and their icons. Interfaces can refer to a group to organize menu entries.</value></data>
+  <data name="rulesnogroup.Text" xml:space="preserve"><value>No group</value></data>
+  <data name="rulesgroupmissing.Text" xml:space="preserve"><value>not defined</value></data>
   <data name="rulesprovtypesheading.Text" xml:space="preserve"><value>Provider types</value></data>
   <data name="rulesprovtypeshelp.Text" xml:space="preserve"><value>Define provider type codes and names used to categorize providers, such as payment or shipping. These definitions do not themselves create providers.</value></data>
   <data name="rulessqlindexheading.Text" xml:space="preserve"><value>SQL indexes</value></data>

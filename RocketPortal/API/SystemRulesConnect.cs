@@ -86,6 +86,8 @@ namespace RocketPortal.API
                 var hostPath = Path.Combine(system.SystemMapPath, "system-active.rules");
                 if (!File.Exists(hostPath)) hostPath = Path.Combine(system.SystemMapPath, "system.rules");
                 _dataObjects["rulesconflicts"] = GetRulesConflicts(activeRulesPath, hostPath, plugins);
+                _dataObjects["rulesexternalgroups"] = GetOtherRulesGroups(activeRulesPath, hostPath, plugins);
+                _dataObjects["rulesprovidertypes"] = GetRulesProviderTypes(activeRulesPath, hostPath, plugins);
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is XmlException || ex is InvalidOperationException || ex is ArgumentException)
             {
@@ -163,6 +165,50 @@ namespace RocketPortal.API
                 }
             }
             return conflicts;
+        }
+
+        private static List<string> GetOtherRulesGroups(string selectedPath, string hostPath, Dictionary<string, string> plugins)
+        {
+            var groups = new HashSet<string>(StringComparer.Ordinal);
+            var paths = new List<string> { hostPath };
+            foreach (var plugin in plugins.Values) paths.Add(SystemLimpet.GetActivePluginRulesPath(plugin));
+            foreach (var path in paths)
+            {
+                if (string.Equals(path, selectedPath, StringComparison.OrdinalIgnoreCase)) continue;
+                var document = new XmlDocument { XmlResolver = null };
+                using (var reader = XmlReader.Create(path, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null }))
+                {
+                    document.Load(reader);
+                }
+                foreach (XmlNode node in document.SelectNodes("genxml/groupsdata/genxml/textbox/groupref"))
+                {
+                    if (!string.IsNullOrWhiteSpace(node.InnerText)) groups.Add(node.InnerText);
+                }
+            }
+            return new List<string>(groups);
+        }
+
+        private static List<string> GetRulesProviderTypes(string selectedPath, string hostPath, Dictionary<string, string> plugins)
+        {
+            var types = new HashSet<string>(StringComparer.Ordinal);
+            var paths = new List<string> { hostPath };
+            foreach (var plugin in plugins.Values) paths.Add(SystemLimpet.GetActivePluginRulesPath(plugin));
+            foreach (var path in paths)
+            {
+                var document = new XmlDocument { XmlResolver = null };
+                using (var reader = XmlReader.Create(path, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null }))
+                {
+                    document.Load(reader);
+                }
+                var xpath = "genxml/providerdata/genxml/providertype";
+                if (!string.Equals(path, selectedPath, StringComparison.OrdinalIgnoreCase))
+                    xpath += " | genxml/provtypesdata/genxml/textbox/provtypes";
+                foreach (XmlNode node in document.SelectNodes(xpath))
+                {
+                    if (!string.IsNullOrWhiteSpace(node.InnerText)) types.Add(node.InnerText.Trim());
+                }
+            }
+            return new List<string>(types);
         }
 
         private static HashSet<string> ReadRulesKeys(string path)

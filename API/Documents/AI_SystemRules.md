@@ -356,8 +356,11 @@ change which entries are used or cause duplicate-group errors.
   The key receives a unique `_copy` suffix; edit it and any other values as required. Unexposed source
   interface fields are preserved when the copy is saved, and the original interface remains unchanged.
 - **Is provider** links an interface to a provider in the same active file by its exact key. New pairs
-  use type `plugin`; existing non-plugin types remain available in the type dropdown. The provider
-  default command can be edited separately and initially copies the interface command for new pairs.
+  default to type `plugin`. The type dropdown also includes framework types, types used in saved host and
+  effective plugin providers, and type definitions from those files; current-file definition edits appear
+  immediately. Existing selections remain available even if their definition is removed. Provider-only
+  entries use the same dropdown and default. The provider default command can be edited separately and
+  initially copies the interface command for new pairs.
 - Saving updates the pair together, including renaming their shared key. The provider's shared fields,
   active flag and role access are set from the interface, and provider on-menu is set to false. Existing
   non-plugin providers retain their separate handler and assembly unless changed to type `plugin`.
@@ -373,6 +376,9 @@ change which entries are used or cause duplicate-group errors.
   type, sort order and access values, then writes both lists. Refresh discards unsaved edits.
 - **Navigation groups**, **Provider types**, and **SQL indexes** each have their own section with
   an explanation and row editor. Add or remove entries there; unexposed XML fields are preserved.
+  Interface and provider navigation-group dropdowns include the current file's unsaved group edits
+  and saved groups from the host and other effective plugin files. An existing unmatched group remains
+  selected and is marked as not defined; selecting No group clears it on Save.
   **System settings** shows scalar fields without accordions, in four columns on large screens.
   System-level `active`, `plugin` and `logtracking` use checkboxes grouped together at the bottom
   of the section. An absent or empty `active` displays as checked, matching the runtime default;
